@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster F&amp;B</title>
+<meta name="claude:search" content="Bản chạy thử ứng dụng quản lý nhà hàng: xếp roster theo ngày, tuần, tháng, heatmap số nhân sự theo khung giờ mở cửa, sơ đồ chỗ ngồi kéo thả, giao target doanh thu theo bàn và khu vực, nhập doanh thu theo ca, giờ công và quỹ lương. Giao diện kiểu phần mềm quản trị SaaS màu xanh teal, có dashboard labor cost %, SPLH và upsell. Tương tự công cụ workforce management cho F&B.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#0c1110);--card:light-dark(#fff,#141a19);--ink:light-dark(#1b211f,#ece9e1);--mut:light-dark(#6b6f68,#a3a69d);--line:light-dark(#e7e2d6,#273230);--soft:light-dark(#f2eee5,#1b2422);--pri:light-dark(#145a4a,#7fc8b2);--prid:#123f35;--pri2:light-dark(#e8f0ec,#17302a);--acc:#b8925a;--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#dc2626,#f87171);--info:#2563eb;--side:light-dark(#0e2f28,#081915)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+aside{background:var(--side);color:#d9e3dd;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font-weight:800;font-size:20px;color:#fff}
+.brand i{width:30px;height:30px;border-radius:50%;background:none;border:1.5px solid var(--acc);display:grid;place-items:center;color:var(--acc);font-style:normal;font-size:15px}
+aside a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none;font-weight:500;margin-bottom:2px}
+aside a:hover{background:#ffffff14}
+aside a.on{background:#ffffff14;color:#f3e6cf;box-shadow:inset 2px 0 0 var(--acc)}
+aside small{display:block;padding:14px 12px 6px;color:#c9ad7f;font-size:12px}
+main{padding:0 0 90px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px max(24px,env(safe-area-inset-right))  12px max(24px,env(safe-area-inset-left))}
+.top h1{margin:0;font-size:23px;line-height:1.15;font-weight:600;letter-spacing:-.01em}
+.top .o{color:var(--mut);font-size:13px}
+.wrap{padding:20px 24px;max-width:1480px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 10px;font-size:16px}
+.card h3 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:6px}
+.g{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:24px;line-height:1.2}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi .d{font-size:13px;font-weight:600}
+.kpi svg{height:28px;width:100%;margin-top:4px}
+.up{color:var(--ok)}.dn{color:var(--bad)}.wn{color:var(--warn)}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--soft)}
+.st.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.st.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.st.wn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.hero{background:var(--prid);color:#fff;border-radius:16px;padding:20px 22px;margin-bottom:14px;position:relative;overflow:hidden}.hero::after{content:'';position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;border:1px solid var(--acc);opacity:.55}.hero::before{content:'';position:absolute;right:30px;top:-30px;width:180px;height:180px;border-radius:50%;border:1px solid var(--acc);opacity:.35}.hero h2,.hero p{position:relative;z-index:1;max-width:calc(100% - 150px)}@media(max-width:600px){.hero h2,.hero p{max-width:none}.hero::before{display:none}}
+.hero h2{margin:0 0 4px;font-size:clamp(20px,2.4vw,30px);line-height:1.15}
+.hero p{margin:0;opacity:.85}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 14px;min-height:40px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--pri)}
+.btn.p{background:var(--prid);border-color:var(--prid);color:#fff}
+.btn.a{background:var(--acc);border-color:var(--acc);color:#1b211f}
+.btn.s{min-height:34px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;background:var(--soft);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:7px;padding:0 12px;min-height:36px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+input,select,textarea{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px;min-height:40px;font-size:16px}
+input[type=range]{padding:0;min-height:auto;accent-color:var(--prid)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+label.f input,label.f select,label.f textarea{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;color:var(--mut);font-weight:600;text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.grp td{background:var(--soft);font-weight:700;font-size:13px}
+tr.ft td{font-weight:600;background:var(--soft);font-size:13px}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--pri)}
+.hb{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.hb .bar{height:14px;position:relative}
+.hb .bar em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.6}
+.av{width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.who{display:flex;align-items:center;gap:10px}
+.who div{line-height:1.25}.who small{color:var(--mut);font-size:12px}
+.chip{display:inline-flex;flex-direction:column;align-items:flex-start;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--c) 16%,var(--card));border-left:3px solid var(--c);font-weight:700;font-size:12px;line-height:1.2;cursor:grab;user-select:none}
+.chip small{font-weight:500;color:var(--mut);font-size:11px}
+.rg td{padding:4px;text-align:center;min-width:74px}
+.rg td.cl{cursor:pointer}
+.rg td.cl:hover{background:var(--pri2)}
+.rg td.drop{background:var(--pri2);outline:2px dashed var(--pri)}
+.rg td.today,.rg th.today{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.rg td:first-child{text-align:left;min-width:190px}
+.add{color:var(--line);font-size:18px}
+.warn{color:var(--warn);font-weight:700;font-size:12px}
+.lib{display:flex;flex-wrap:wrap;gap:6px}
+.lib .chip{--c:var(--pri)}
+.hm{display:grid;gap:2px;font-size:12px}
+.hm .h{color:var(--mut);text-align:center;font-size:11px;white-space:nowrap}
+.hm .l{font-weight:600;font-size:12px;display:flex;align-items:center;white-space:nowrap;padding-right:6px}
+.hm .c{height:32px;border-radius:4px;display:grid;place-items:center;font-weight:600;cursor:default}
+.hm .x{background:repeating-linear-gradient(45deg,var(--soft) 0 4px,transparent 4px 8px)}
+.hm .pp{opacity:.62}
+.q-3{background:#b91c1c;color:#fff}.q-2{background:#ef4444;color:#fff}.q-1{background:#fecaca;color:#7f1d1d}.q0{background:var(--soft)}.q1{background:#bfdbfe;color:#1e3a8a}.q2{background:#60a5fa;color:#fff}.q3{background:#2563eb;color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:4px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;max-width:260px;display:none;line-height:1.45}
+.tl{position:relative;height:34px;background:var(--soft);border-radius:6px}
+.tl span{position:absolute;top:4px;bottom:4px;border-radius:5px;background:var(--c);color:#fff;font-size:11px;font-weight:600;padding:0 6px;display:flex;align-items:center;white-space:nowrap;overflow:hidden;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .h{font-size:12px;color:var(--mut);text-align:center;font-weight:600}
+.cal div.d{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:84px;font-size:12px;cursor:pointer}
+.cal div.d b{font-size:14px}
+.cal div.d.o{opacity:.35}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+svg text{font-family:inherit}
+.floor{width:100%;height:auto;background:var(--card);border-radius:10px;touch-action:none;display:block}
+.floor .tb{cursor:pointer}
+.floor .sel{stroke:var(--acc);stroke-width:4}
+.act{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.act:last-child{border:0}
+.act i{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.act div{flex:1}
+.act p{margin:0 0 2px;font-weight:600;font-size:14px}
+.act span{font-size:13px;color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:#0008}
+dialog form,dialog .in{padding:18px}
+dialog h3{margin:0 0 12px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tplb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tplb button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px;min-height:44px}
+.tplb button.on{border-color:var(--pri);background:var(--pri2)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:60;display:none;max-width:92vw}
+.bn{display:none}
+.mut{color:var(--mut)}.sm{font-size:13px}
+.phone{max-width:400px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px;box-shadow:0 10px 30px #0002}
+.note{font-size:12px;color:var(--mut);margin-top:10px}
+.money{text-align:right;width:120px}
+.cnt{width:70px;text-align:right}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{display:none}.bn{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding:4px 4px max(4px,env(safe-area-inset-bottom))}.bn a,.bn button{flex:1;text-align:center;padding:10px 2px;font-size:12px;font-weight:600;color:var(--mut);text-decoration:none;border:0;background:none;min-height:48px}.bn .on{color:var(--pri)}.g2,.g21,.g3{grid-template-columns:1fr}.wrap{padding:14px 16px}.top{padding:10px 16px}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi b{font-size:20px}.fg,.tplb{grid-template-columns:1fr}.hb{grid-template-columns:84px minmax(0,1fr) 70px;font-size:13px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside>
+<div class="brand"><i>R</i>Roster</div>
+<nav id="nav"></nav>
+</aside>
+<main>
+<div class="top"><div><h1 id="ttl">Tổng quan</h1><div class="o" id="olt">Đang tải dữ liệu mẫu…</div></div><div class="row" id="tact"></div></div>
+<div class="wrap" id="view"><p class="mut">Đang dựng dữ liệu mẫu…</p></div>
+</main>
+</div>
+<nav class="bn" id="bn"></nav>
+<dialog id="dlg"><div id="dlgc"></div></dialog>
+<div id="tip"></div>
+<div id="toast"></div>
+<script>
+{
+/* ========== tiện ích ========== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('vi-VN');
+const vnd=n=>nf.format(Math.round(n||0))+' ₫';
+const sh=n=>{n=n||0;const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2).replace('.',',')+' tỷ':a>=1e6?(n/1e6).toFixed(1).replace('.',',')+' tr':nf.format(Math.round(n/1e3))+'k'};
+const pc=(x,d=1)=>isFinite(x)?(x*100).toFixed(d).replace('.',',')+'%':'–';
+const num=(x,d=1)=>isFinite(x)?nf.format(+(+x).toFixed(d)):'–';
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const vn=d=>pad(d.getDate())+'/'+pad(d.getMonth()+1);
+const vnf=d=>vn(d)+'/'+d.getFullYear();
+const DOW=['CN','T2','T3','T4','T5','T6','T7'];
+const DOWL=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+const tm=s=>{const[h,m]=String(s||'0:0').split(':').map(Number);return h*60+(m||0)};
+const hm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const T0=new Date();T0.setHours(0,0,0,0);const TODAY=ds(T0);
+const mon=d=>add(d,-((d.getDay()+6)%7));
+const money=v=>{let s=String(v??'').trim().toLowerCase().replace(/\s|₫|đ/g,'');let m=1;if(/tr$/.test(s)){m=1e6;s=s.slice(0,-2)}else if(/k$/.test(s)){m=1e3;s=s.slice(0,-1)}else if(/(tỷ|ty)$/.test(s)){m=1e9;s=s.replace(/(tỷ|ty)$/,'')}s=m>1?s.replace(',','.'):s.replace(/[.,]/g,'');const x=parseFloat(s);return isFinite(x)?Math.round(x*m):0};
+let sd=1;const R=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+const DEPT={MGT:['Quản lý','#123f35'],FOH:['Phục vụ','#b8925a'],BAR:['Bar','#3d6f8e'],CASH:['Thu ngân','#c08a3e'],FD:['Lễ tân','#5e8c6a'],BOH:['Bếp','#9c4a5a'],SEC:['An ninh','#3a4544'],HK:['Tạp vụ','#7d8b56'],MT:['Bảo trì','#8a6a45']};
+const PAL=['#b8925a','#1f5c4d','#3d6f8e','#9c4a5a','#5e8c6a','#c08a3e','#4a6fa5','#8f3b46','#2f7f72','#6e5a8a','#7d8b56','#a8673a','#4d7f99','#875d7e'];
+const RECOL={"#6c3cf0": "#123f35", "#ff6b35": "#b8925a", "#06b6d4": "#3d6f8e", "#f59e0b": "#c08a3e", "#22c55e": "#5e8c6a", "#ec4899": "#9c4a5a", "#334155": "#3a4544", "#84cc16": "#7d8b56", "#a16207": "#8a6a45", "#3b82f6": "#4a6fa5", "#e11d48": "#8f3b46", "#14b8a6": "#2f7f72", "#a855f7": "#6e5a8a", "#f97316": "#a8673a", "#0ea5e9": "#4d7f99", "#d946ef": "#875d7e"};
+const LEVELS=['GM','Trợ lý GM','Manager','Phó quản lý','Assistant Manager','Supervisor','Captain','Senior Server','Server','Tiếp thực','Trainee','Trưởng bar','Phó bar','Bartender','Thu ngân','Quản lý lễ tân','Lễ tân','Bếp trưởng','Sous Chef','Line Cook','Commis','Trưởng BP An ninh','An ninh','Tạp vụ','Bảo trì'];
+const PARTS={M:['Ca sáng',.30,660,840],A:['Ca chiều',.15,870,1020],E:['Ca tối',.55,1110,1290]};const PK=Object.keys(PARTS);const nowM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
+const SHAPES={square:'Bàn vuông',round:'Bàn tròn',rect:'Bàn chữ nhật',booth:'Sofa / booth',stool:'Ghế quầy bar',room:'Phòng VIP / bàn lớn'};
+
+/* ========== dữ liệu mẫu ========== */
+function seed(){
+ sd=20261220;
+ const P=[
+ ['Trần Minh Khoa','Nam','GM','MGT','FT',700000,',HC,HC,HC,HC,DC,DC','2019-03-04','Mở/đóng ca,Thu ngân',1.1],
+ ['Nguyễn Thu Hà','Nữ','Phó quản lý','MGT','FT',550000,'HC,HC,HC,,SA,HC,HC','2020-07-15','Mở/đóng ca,Wine',1.15],
+ ['Lê Hoàng Nam','Nam','Supervisor','FOH','FT',450000,'TO,TO,,TO,TO,TO,SA','2021-02-01','Mở/đóng ca',1.05],
+ ['Phạm Ngọc Anh','Nữ','Supervisor','FOH','FT',450000,'SA,SA,SA,SA,,SA,TO','2021-09-20','Wine,Thu ngân',1.2],
+ ['Võ Thanh Tùng','Nam','Captain','FOH','FT',380000,'TO,,TO,TO,TO,DC,DC','2022-01-10','Wine',1.25],
+ ['Đặng Mai Linh','Nữ','Captain','FOH','FT',380000,'SA,SA,CH,,SA,SA,SA','2022-05-03','',1.0],
+ ['Bùi Quốc Bảo','Nam','Captain','FOH','FT',380000,',TO,TO,TO,TO,TO,TO','2022-11-14','Mở/đóng ca',0.95],
+ ['Hồ Thị Yến','Nữ','Senior Server','FOH','FT',330000,'SA,SA,SA,SA,SA,,CH','2023-03-01','',1.05],
+ ['Ngô Đức Huy','Nam','Server','FOH','FT',320000,'TO,TO,TO,,TO,TO,TO','2023-08-21','',0.82],
+ ['Dương Khánh Vy','Nữ','Server','FOH','FT',320000,'CH,CH,,CH,CH,CH,CH','2024-01-08','',0.9],
+ ['Lý Gia Hân','Nữ','Server','FOH','PT',28000,',,TO,,TO,TO,TO','2024-06-17','',1.18],
+ ['Trịnh Văn Phúc','Nam','Server','FOH','PT',26000,'SA,,,SA,,SA,SA','2024-09-02','',0.8],
+ ['Mai Phương Thảo','Nữ','Server','FOH','PT',27000,'HC,HC,HC,HC,HC,HC,','2024-04-22','',1.0],
+ ['Châu Minh Trí','Nam','Trainee','FOH','PT',25000,',CH,CH,,,TO,DC','2025-07-01','',0.72],
+ ['Huỳnh Bảo Ngọc','Nữ','Server','FOH','PT',27000,',,,TO,TO,,TO','2025-02-10','',1.1],
+ ['Tô Hải Đăng','Nam','Trưởng bar','BAR','FT',420000,'CH,CH,CH,,TO,TO,TO','2021-12-06','Barista,Wine',1.2],
+ ['Lâm Nhật Minh','Nam','Phó bar','BAR','FT',400000,'TO,,TO,TO,DC,DC,SA','2023-04-10','Barista',1.0],
+ ['Kiều Anh Thư','Nữ','Bartender','BAR','PT',32000,',,,,TO,,TO','2025-03-18','Barista',1.05],
+ ['Phan Thị Mỹ','Nữ','Thu ngân','CASH','PT',27000,'SA,SA,SA,,SA,SA,SA','2024-10-07','Thu ngân',1],
+ ['Đỗ Hồng Nhung','Nữ','Thu ngân','CASH','PT',27000,'TO,TO,,TO,TO,TO,TO','2025-01-13','Thu ngân',1],
+ ['Cao Văn Sơn','Nam','Bếp trưởng','BOH','FT',600000,'HC,HC,HC,HC,,HC,HC','2020-02-17','Mở/đóng ca',1],
+ ['Lưu Thị Hằng','Nữ','Line Cook','BOH','FT',420000,'SA,SA,,SA,SA,SA,SA','2022-08-01','',1],
+ ['Tạ Quang Vinh','Nam','Line Cook','BOH','FT',400000,'TO,TO,TO,TO,TO,,TO','2023-06-12','',1],
+ ['Hứa Thanh Tâm','Nam','Commis','BOH','FT',300000,',CH,CH,CH,TO,TO,TO','2025-05-05','',1],
+ ['Vũ Thị Lan','Nữ','Lễ tân','FD','PT',26000,',,,,TO,TO,TO','2025-08-11','',1],
+ ['Nguyễn Văn Tài','Nam','Tạp vụ','HK','FT',280000,'SA,SA,SA,SA,SA,SA,','2023-10-02','',1],
+ ['Trương Văn Hùng','Nam','An ninh','SEC','FT',300000,',TO,TO,TO,TO,TO,TO','2022-06-20','',1]];
+ const staff=P.map((r,i)=>({id:'NV'+pad(i+1),cc:'CC'+(1001+i),name:r[0],g:r[1],level:r[2],dept:r[3],type:r[4],rate:r[5],std:8,maxH:r[4]==='PT'?40:48,start:r[7],skills:r[8]?r[8].split(','):[],phone:'09'+String(Math.floor(10000000+R()*89999999)),status:'Đang làm',up:r[9],c:PAL[i%PAL.length]}));
+ const tables=[];
+ const shp=n=>n<=1?'stool':n<=2?'round':n<=4?'square':n<=8?'rect':'room';
+ [2,4,4,2,4,6,6,4,2,4,4,2].forEach((s,i)=>{const c=i%4,r=Math.floor(i/4);tables.push({id:'A'+pad(i+1),z:'IN',seats:s,shape:shp(s),x:80+c*130,y:125+r*95,f:r===0?1.1:1})});
+ [4,4,6,6,4,4,6,6].forEach((s,i)=>{const c=i%4,r=Math.floor(i/4);tables.push({id:'B'+pad(i+1),z:'SV',seats:s,shape:i%4===3?'booth':shp(s),x:80+c*130,y:470+r*90,f:.9})});
+ for(let i=0;i<10;i++)tables.push({id:'C'+pad(i+1),z:'BAR',seats:1,shape:'stool',x:615+i*37,y:150,f:1});
+ tables.push({id:'V01',z:'VIP',seats:10,shape:'room',x:780,y:330,f:1.6},{id:'V02',z:'VIP',seats:12,shape:'room',x:780,y:530,f:1.6});
+ const tpl=[{k:'SA',n:'Ca sáng',s:'09:00',e:'15:00',b:0,c:'#c08a3e'},{k:'HC',n:'Hành chính',s:'11:00',e:'20:00',b:60,c:'#1f5c4d'},{k:'CH',n:'Ca chiều',s:'15:00',e:'21:00',b:0,c:'#3d6f8e'},{k:'TO',n:'Ca tối',s:'17:30',e:'23:00',b:0,c:'#b8925a'},{k:'DC',n:'Đóng ca',s:'18:00',e:'24:00',b:0,c:'#9c4a5a'}];
+ const wk={o:'10:00',c:'22:30'},we={o:'10:00',c:'23:30'};
+ const M={},A={},E={};
+ const put=(o,ids,sid)=>ids.forEach(id=>o[id]=sid);
+ const rg=(p,a,b)=>Array.from({length:b-a+1},(_,i)=>p+pad(a+i));
+ put(M,rg('A',1,6),'NV08');put(M,rg('A',7,12),'NV06');put(M,rg('B',1,8),'NV12');put(M,rg('C',1,10),'NV16');put(M,['V01','V02'],'NV04');
+ put(A,rg('A',1,12),'NV10');put(A,rg('B',1,8),'NV13');put(A,rg('C',1,10),'NV16');put(A,['V01','V02'],'NV01');
+ const L=M;
+ put(E,rg('A',1,4),'NV09');put(E,rg('A',5,8),'NV11');put(E,rg('A',9,12),'NV15');put(E,rg('B',1,4),'NV10');put(E,rg('B',5,8),'NV14');put(E,rg('C',1,10),'NV17');put(E,['V01','V02'],'NV05');
+ const s={ver:2,levels:LEVELS.slice(),seed:TODAY,dirty:false,
+  outlet:{name:'Nhà hàng Sen Việt – Quận 1',type:'Nhà hàng Việt',addr:'Quận 1, TP.HCM',hours:[we,wk,wk,wk,wk,we,we],prep:60,clean:30,target:1150000000,w:[18,10,11,12,13,16,20],lt:.18,splh:300000,ratio:20,k:1},
+  tpl,staff,tables,
+  zones:[{id:'IN',n:'Trong nhà',p:'A',c:'#b8925a',x:20,y:60,w:540,h:330},{id:'SV',n:'Sân vườn',p:'B',c:'#5e8c6a',x:20,y:410,w:540,h:210},{id:'BAR',n:'Quầy bar',p:'C',c:'#3d6f8e',x:580,y:60,w:400,h:150},{id:'VIP',n:'Phòng VIP',p:'V',c:'#123f35',x:580,y:230,w:400,h:390}],
+  zoneW:{IN:36,SV:28,BAR:8,VIP:28},assign:{M,A,E},roster:{},rev:{},att:{},pub:{},req:[{id:1,sid:'NV14',d:ds(add(mon(T0),12)),type:'Xin nghỉ',why:'Thi học kỳ',st:'chờ'}],
+  up:{avg:290000,rate:.25,grp:'Rượu vang',grpQty:15},undo:[],
+  ui:{per:7,rv:'week',rd:TODAY,hm:{m:'week',c:'gap',st:30,src:'plan',dp:'',wk:ds(mon(T0))},fl:{ov:'zone',part:'E',ed:false,sel:null},tg:{part:'E',sel:'NV09'},re:{d:TODAY,p:'M'},pay:'month',me:'NV11',sf:{q:'',d:'',t:'',st:''}}};
+ S=s;
+ const start=add(T0,-63),end=add(mon(T0),13);
+ for(let d=new Date(start);d<=end;d=add(d,1)){const k=ds(d),i=(d.getDay()+6)%7;S.roster[k]={};P.forEach((r,j)=>{const t=r[6].split(',')[i];if(t)S.roster[k]['NV'+pad(j+1)]=t})}
+ calib();
+ for(let d=add(T0,-62);d<T0;d=add(d,1)){const k=ds(d);S.att[k]={};for(const sid in S.roster[k]){const t=tp(S.roster[k][sid]);if(!t||R()<.015)continue;let i=tm(t.s)+Math.round(-6+R()*16),o=tm(t.e)+Math.round(-6+R()*22);if(R()<.06)i+=15+Math.round(R()*12);o=Math.min(o,1439);S.att[k][sid]={i:hm(i),o:hm(o)}}}
+ cache={};
+ const aw=100/7;
+ for(let d=add(T0,-62);d<=T0;d=add(d,1)){const k=ds(d);S.rev[k]={};const base=S.outlet.target/30*(S.outlet.w[d.getDay()]/aw)*(.8+R()*.3);
+  for(const p of PK){if(k===TODAY&&p!=='M')continue;const o={t:{},till:0,lock:k!==TODAY};
+   for(const t of S.tables){const sid=workerFor(k,p,t.id),st=sb(sid),up=st?st.up:1;if(R()<.1){o.t[t.id]={r:0,cv:0,b:0,ub:0,u:0,s:sid};continue}
+    let r=base*PARTS[p][1]*tShare(t.id)*(.6+R()*.8)*(.8+.25*up);r=Math.round(r/1000)*1000;const cv=Math.max(1,Math.round(r/(250000+R()*110000)*(1.15-.15*up))),b=Math.max(1,Math.round(cv/(2+R()*1.4)));
+    o.t[t.id]={r,cv,b,ub:Math.min(b,Math.round(b*Math.max(.08,.22+.4*(up-.7)+R()*.12))),u:Math.round(r*Math.max(.03,.06+.2*(up-.7)+R()*.05)/1000)*1000,s:sid}}
+   o.till=Object.values(o.t).reduce((a,x)=>a+x.r,0);if(k!==TODAY&&R()<.04)o.till+=Math.round(R()*400)*1000;S.rev[k][p]=o}}
+}
+let S, cache={};
+const sb=id=>S.staff.find(x=>x.id===id);
+const tp=k=>S.tpl.find(x=>x.k===k);
+const ros=(d,sid)=>S.roster[d]?.[sid]||'';
+const tH=k=>{const t=tp(k);return t?Math.max(0,(tm(t.e)-tm(t.s)-t.b)/60):0};
+const shape=h=>.7+.3*Math.exp(-(((h-12.5)/1.5)**2))+.5*Math.exp(-(((h-19.3)/2)**2));
+const dayF=dow=>.72+.28*(S.outlet.w[dow]/(100/7));
+const win=d=>{const h=S.outlet.hours[pd(d).getDay()];if(h.off)return{o:600,c:600,po:600,off:1};return{o:tm(h.o),c:tm(h.c)>tm(h.o)?tm(h.c):tm(h.c)+1440,po:tm(h.o)-S.outlet.prep}};
+const winC=d=>{const w=win(d);return w.off?w.o:w.c+S.outlet.clean};
+const wD=i=>S.outlet.hours[i].off?0:S.outlet.w[i];
+function calib(){const m=mon(T0),pr={},n={};for(let i=0;i<7;i++){const d=ds(add(m,i));for(let t=480;t<1500;t+=15){pr[t]=(pr[t]||0)+heads(d,t+7,'plan').length;n[t]=(n[t]||0)+1}}const sm={};for(const t in pr){let a=0,c=0;for(let j=-30;j<=30;j+=15){if(pr[+t+j]!=null){a+=pr[+t+j]/n[+t+j];c++}}sm[t]=a/c}S.outlet.prof=sm;S.outlet.k=1}
+function need(d,mid){const w=win(d);if(mid<w.o)return 5;if(mid>=w.c)return 3;const P=S.outlet.prof||{};const q=Math.floor(mid/15)*15;const base=P[q]??P[Math.min(1485,Math.max(480,q))]??shape(mid/60)*8;return Math.max(3,Math.round(base*dayF(pd(d).getDay())-.15))}
+function heads(d,mid,src,dept){const out=[];for(const st of S.staff){if(dept&&st.dept!==dept)continue;if(src==='act'){const a=S.att[d]?.[st.id];if(!a)continue;let i=tm(a.i),o=tm(a.o);if(o<i)o+=1440;if(i<=mid&&mid<o)out.push(st.id)}else{const t=tp(ros(d,st.id));if(t&&tm(t.s)<=mid&&mid<tm(t.e))out.push(st.id)}}return out}
+function onPart(d,sid,p){const t=tp(ros(d,sid));if(!t)return false;return tm(t.s)<PARTS[p][3]&&tm(t.e)>PARTS[p][2]}
+function workerFor(d,p,tid){const sid=S.assign[p][tid];if(sid&&onPart(d,sid,p))return sid;const t=S.tables.find(x=>x.id===tid);const pool=S.staff.filter(s=>(t&&t.z==='BAR'?s.dept==='BAR':s.dept==='FOH')&&onPart(d,s.id,p));if(!pool.length)return sid||'';const i=S.tables.indexOf(t);return pool[(i<0?0:i)%pool.length].id}
+function zsum(z){if(cache['z'+z])return cache['z'+z];const v=S.tables.filter(t=>t.z===z).reduce((a,t)=>a+t.seats*t.f,0);return cache['z'+z]=v}
+function tShare(tid){const t=S.tables.find(x=>x.id===tid);if(!t)return 0;const zw=S.zoneW[t.z]||0,tot=Object.values(S.zoneW).reduce((a,b)=>a+b,0)||1;return zw/tot*(t.seats*t.f)/(zsum(t.z)||1)}
+function dayT(d){const k='t'+d;if(cache[k])return cache[k];const x=pd(d),y=x.getFullYear(),m=x.getMonth();let s=0;for(let i=1;i<=new Date(y,m+1,0).getDate();i++)s+=wD(new Date(y,m,i).getDay());return cache[k]=S.outlet.target*wD(x.getDay())/(s||1)}
+const tblT=(d,tid)=>dayT(d)*tShare(tid);
+function wage(st,h){if(!h||!st)return 0;if(st.type==='PT')return h<=8?h*st.rate:8*st.rate+(h-8)*st.rate*1.5;const r=st.rate/(st.std||8);return st.rate+Math.max(0,h-st.std)*r*1.5}
+function actH(d,sid){const a=S.att[d]?.[sid];if(!a)return 0;let i=tm(a.i),o=tm(a.o);if(o<i)o+=1440;const t=tp(ros(d,sid));return Math.max(0,(o-i-(t?t.b:0))/60)}
+function hrs(d,sid,src){return src==='act'?actH(d,sid):tH(ros(d,sid))}
+function dayLab(d,src){src=src||(d<TODAY?'act':'plan');let c=0,h=0,ot=0;const dep={};for(const st of S.staff){const x=hrs(d,st.id,src);if(!x)continue;const w=wage(st,x);c+=w;h+=x;ot+=Math.max(0,x-8);dep[st.dept]=(dep[st.dept]||0)+w}return{c,h,ot,dep}}
+function dayRev(d){const o={r:0,cv:0,b:0,ub:0,u:0};const R2=S.rev[d];if(!R2)return o;for(const p in R2)for(const id in R2[p].t){const x=R2[p].t[id];o.r+=x.r;o.cv+=x.cv;o.b+=x.b;o.ub+=x.ub;o.u+=x.u}return o}
+function days(n,off=0){const out=[];for(let i=n;i>=1;i--)out.push(ds(add(T0,-i-off)));return out}
+function agg(ds_){const a={rev:0,tgt:0,cost:0,h:0,ot:0,cv:0,b:0,ub:0,u:0,dep:{}};for(const d of ds_){const r=dayRev(d),l=dayLab(d);a.rev+=r.r;a.cv+=r.cv;a.b+=r.b;a.ub+=r.ub;a.u+=r.u;a.tgt+=dayT(d);a.cost+=l.c;a.h+=l.h;a.ot+=l.ot;for(const k in l.dep)a.dep[k]=(a.dep[k]||0)+l.dep[k]}return a}
+function staffPerf(ds_){const m={};S.staff.forEach(s=>m[s.id]={id:s.id,r:0,t:0,h:0,cv:0,b:0,ub:0,u:0});for(const d of ds_){const R2=S.rev[d];for(const p of PK){for(const t of S.tables){const sid=workerFor(d,p,t.id);if(m[sid])m[sid].t+=tblT(d,t.id)*PARTS[p][1]}if(!R2||!R2[p])continue;for(const id in R2[p].t){const x=R2[p].t[id];if(!m[x.s])continue;const o=m[x.s];o.r+=x.r;o.cv+=x.cv;o.b+=x.b;o.ub+=x.ub;o.u+=x.u}}for(const s of S.staff)m[s.id].h+=hrs(d,s.id,d<TODAY?'act':'plan')}return m}
+function tablePerf(ds_,part){const m={};S.tables.forEach(t=>m[t.id]={r:0,t:0,cv:0,b:0});for(const d of ds_){for(const t of S.tables)m[t.id].t+=tblT(d,t.id)*(part?PARTS[part][1]:1);const R2=S.rev[d];if(!R2)continue;for(const p in R2){if(part&&p!==part)continue;for(const id in R2[p].t){if(!m[id])continue;const x=R2[p].t[id];m[id].r+=x.r;m[id].cv+=x.cv;m[id].b+=x.b}}}return m}
+function weekWarn(m){const W={};const d0=ds(m);for(const st of S.staff){let h=0;const w=[];for(let i=0;i<7;i++){const d=ds(add(m,i)),k=ros(d,st.id);h+=tH(k);const nk=ros(ds(add(m,i+1)),st.id);if(k&&nk){const r=(tm(tp(nk)?.s)+1440-tm(tp(k)?.e))/60;if(r<10)w.push(`Nghỉ giữa ca ${DOW[add(m,i).getDay()]}→${DOW[add(m,i+1).getDay()]} chỉ ${num(r,1)} giờ`)}}if(h>st.maxH)w.unshift(`${num(h,1)} giờ/tuần, vượt tối đa ${st.maxH} giờ`);W[st.id]={h,w}}return W}
+const avatar=st=>`<span class="av" style="background:${st.c}">${esc(st.name.split(' ').slice(-1)[0].slice(0,2))}</span>`;
+const who=st=>st?`<div class="who">${avatar(st)}<div>${esc(st.name)}<br><small>${esc(st.level)} · ${st.type==='PT'?'Part-time':'Full-time'}</small></div></div>`:'<span class="mut">Chưa phân công</span>';
+const stat=(x,good,mid)=>x>=good?'ok':x>=mid?'wn':'bad';
+const spark=a=>{if(a.length<2)return'';const mx=Math.max(...a),mn=Math.min(...a),r=mx-mn||1;return`<svg viewBox="0 0 100 28" preserveAspectRatio="none"><polyline fill="none" stroke="var(--pri)" stroke-width="2" vector-effect="non-scaling-stroke" points="${a.map((v,i)=>`${i/(a.length-1)*100},${26-(v-mn)/r*24}`).join(' ')}"/></svg>`};
+const delta=(a,b,inv)=>{if(!b)return'';const x=(a-b)/b,g=inv?x<=0:x>=0;return`<span class="d ${g?'up':'dn'}">${x>=0?'▲':'▼'} ${pc(Math.abs(x))} so kỳ trước</span>`};
+
+/* ========== lưu trạng thái ========== */
+let svT;
+function save(dirty=true){cache={};if(dirty)S.dirty=true;clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('roster-fnb-v2',JSON.stringify(S))}catch(e){}},300)}
+function pushUndo(){S.undo.push(JSON.stringify(S.roster));if(S.undo.length>15)S.undo.shift()}
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)};
+
+/* ========== điều hướng ========== */
+const ROUTES=[['dashboard','Tổng quan'],['roster','Roster'],['heatmap','Heatmap nhân sự'],['floor','Sơ đồ chỗ ngồi'],['target','Target & phân công'],['revenue','Nhập doanh thu'],['payroll','Giờ công & lương'],['staff','Nhân sự'],['outlet','Thiết lập outlet'],['me','Góc nhân viên']];
+function nav(){const r=cur();$('#nav').innerHTML=ROUTES.map(([k,n],i)=>(i===5?'<small>Dữ liệu</small>':i===7?'<small>Thiết lập</small>':'')+`<a href="#${k}" class="${k===r?'on':''}">${n}</a>`).join('');
+ const bn=[['dashboard','Tổng quan'],['roster','Roster'],['heatmap','Heatmap'],['revenue','Doanh thu']];$('#bn').innerHTML=bn.map(([k,n])=>`<a href="#${k}" class="${k===r?'on':''}">${n}</a>`).join('')+`<button id="more" class="${bn.some(b=>b[0]===r)?'':'on'}">Thêm</button>`}
+const cur=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'dashboard'};
+const V={};
+function render(){const r=cur();nav();$('#ttl').textContent=ROUTES.find(x=>x[0]===r)[1];$('#olt').textContent=S.outlet.name+' · '+DOWL[T0.getDay()]+', '+vnf(T0);$('#tact').innerHTML=['dashboard','target','floor'].includes(r)?`<div class="seg" id="per"><button data-per="7" class="${S.ui.per==7?'on':''}">7 ngày qua</button><button data-per="30" class="${S.ui.per==30?'on':''}">30 ngày qua</button></div>`:'';$('#tip').style.display='none';
+ try{$('#view').innerHTML=V[r]();(V[r+'After']||(()=>{}))()}catch(e){$('#view').innerHTML=`<div class="card">Có lỗi khi hiển thị trang này: ${esc(e.message)}</div>`;console.error(e)}}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ========== DASHBOARD ========== */
+V.dashboard=()=>{
+ const n=S.ui.per,D=days(n),a=agg(D),b=agg(days(n,n)),lt=S.outlet.lt,lc=a.cost/a.rev;
+ const daily=D.map(d=>({d,r:dayRev(d).r,t:dayT(d),c:dayLab(d).c}));
+ const over=daily.filter(x=>x.c/x.r>lt).length;
+ const head=`Labor cost ${pc(lc)} – ${lc>lt?'vượt':'trong'} mục tiêu ${pc(lt,0)}${over?`, ${over}/${n} ngày vượt ngưỡng`:''}`;
+ const K=[
+  ['Doanh thu',sh(a.rev),`Đạt ${pc(a.rev/a.tgt,0)} target ${sh(a.tgt)}`,delta(a.rev,b.rev),stat(a.rev/a.tgt,1,.9),daily.map(x=>x.r)],
+  ['Chi phí lương',sh(a.cost),`Ngân sách ${sh(a.tgt*lt)}`,delta(a.cost,b.cost,1),a.cost<=a.tgt*lt?'ok':'bad',daily.map(x=>x.c)],
+  ['Labor cost %',pc(lc),`Mục tiêu ≤ ${pc(lt,0)}`,delta(lc,b.cost/b.rev,1),lc<=lt?'ok':lc<=lt+.02?'wn':'bad',daily.map(x=>x.c/x.r)],
+  ['SPLH',sh(a.rev/a.h),`Mục tiêu ${sh(S.outlet.splh)}/giờ`,delta(a.rev/a.h,b.rev/b.h),stat(a.rev/a.h/S.outlet.splh,1,.9),D.map(d=>dayRev(d).r/(dayLab(d).h||1))],
+  ['Tổng giờ công',num(a.h,0)+' giờ',`Trong đó OT ${num(a.ot,0)} giờ`,delta(a.h,b.h,1),'',D.map(d=>dayLab(d).h)],
+  ['Hóa đơn TB/khách',sh(a.rev/a.cv),`Tỷ lệ upsell ${pc(a.ub/a.b,0)} (mục tiêu ${pc(S.up.rate,0)})`,delta(a.rev/a.cv,b.rev/b.cv),stat(a.rev/a.cv/S.up.avg,1,.93),D.map(d=>{const r=dayRev(d);return r.r/(r.cv||1)})]];
+ const SL={ok:'Đạt',wn:'Cần chú ý',bad:'Dưới mục tiêu'};
+ return `<div class="hero"><h2>${esc(head)}</h2><p>${n} ngày qua (${vn(pd(D[0]))}–${vn(pd(D[n-1]))}) · Doanh thu ${sh(a.rev)} / target ${sh(a.tgt)} · Chi phí lương ${sh(a.cost)}</p></div>
+ <div class="kpis">${K.map(k=>`<div class="kpi"><span>${k[0]} ${k[4]?`<em class="st ${k[4]}">${k[4]==='bad'&&/lương|Labor/.test(k[0])?'Vượt ngưỡng':SL[k[4]]}</em>`:''}</span><b>${k[1]}</b><span>${k[2]}</span>${k[3]}${spark(k[5])}</div>`).join('')}</div>
+ <div class="g g21" style="margin-top:14px">
+  <div class="card"><h3>Doanh thu và labor cost % theo ngày<small>cột: doanh thu · vạch: target · đường: labor cost %</small></h3><div id="combo" style="height:260px"></div></div>
+  <div class="card"><h3>Cần hành động</h3>${actions().map(x=>`<div class="act"><i style="background:var(--${x[0]})"></i><div><p>${esc(x[1])}</p><span>${esc(x[2])}</span></div><button class="btn s" data-go="${x[3]}">${x[4]}</button></div>`).join('')||'<p class="mut">Không có cảnh báo nào. Mọi thứ đang trong ngưỡng.</p>'}</div>
+ </div>
+ <div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Heatmap nhân sự tuần này<small>số người có mặt so với nhu cầu</small></h3><span class="sp"></span><button class="btn s" data-go="heatmap">Mở heatmap</button></div><div style="margin-top:10px">${heatWeek(ds(mon(T0)),{st:60,c:'gap',src:'plan'})}</div></div>
+ <div class="g g2" style="margin-top:14px">
+  <div class="card"><h3>Hiệu suất khu vực<small>% đạt target · doanh thu/ghế</small></h3>${zonePerf(D)}</div>
+  <div class="card"><h3>Doanh thu theo bàn<small>đậm = doanh thu cao</small></h3>${floorSvg('rev',D,{mini:1})}</div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3>Bảng xếp hạng nhân viên<small>phục vụ & bar · ${n} ngày qua</small></h3>${leader(D)}</div>
+ <div class="g g2" style="margin-top:14px">
+  <div class="card"><h3>Giờ làm và doanh thu tạo ra<small>góc trên trái: hiệu quả cao · góc dưới phải: cần kèm cặp</small></h3><div id="sct" style="height:280px"></div></div>
+  <div class="card"><h3>Cơ cấu chi phí lương</h3>${depMix(a)}</div>
+ </div>
+ <p class="note">Toàn bộ số liệu là dữ liệu mẫu, được tính từ roster, giờ công và doanh thu mẫu theo công thức trong prompt.</p>`};
+V.dashboardAfter=()=>{const D=days(S.ui.per);const ro=new ResizeObserver(()=>{drawCombo(D);drawScatter(D)});ro.observe($('#combo'));bindHeat()};
+function actions(){const out=[],m=mon(T0),lt=S.outlet.lt;
+ for(let i=0;i<14&&out.length<3;i++){const d=ds(add(m,i));if(d<TODAY)continue;const w=win(d);let run=null;const flush=()=>{if(run&&run.n>=2){out.push(['bad',`${DOWL[pd(d).getDay()]} ${vn(pd(d))} thiếu ${run.g} người ${hm(run.s)}–${hm(run.e)}`,'So với nhu cầu dự báo theo khung giờ',`roster:${d}`,'Mở roster'])}run=null};
+  for(let t=w.o;t<w.c;t+=30){const g=heads(d,t+15,'plan').length-need(d,t+15);if(g<=-2){if(!run)run={s:t,e:t+30,g:-g,n:1};else{run.e=t+30;run.n++;run.g=Math.max(run.g,-g)}}else flush()}flush()}
+ const D7=days(7),ov=D7.filter(d=>dayLab(d).c/dayRev(d).r>lt);if(ov.length)out.push(['bad',`Labor cost vượt ngưỡng ${ov.length}/7 ngày gần nhất`,ov.map(d=>`${DOW[pd(d).getDay()]} ${pc(dayLab(d).c/dayRev(d).r,0)}`).join(' · '),'roster','Xem roster']);
+ const W=weekWarn(m);for(const st of S.staff){const x=W[st.id];if(x.h>st.maxH)out.push(['wn',`${st.name} xếp ${num(x.h,0)} giờ tuần này`,`Tối đa ${st.maxH} giờ, phát sinh chi phí OT`,'roster','Xem ca'])}
+ const zp=zoneStats(days(S.ui.per));zp.filter(z=>z.p<.9).forEach(z=>out.push(['wn',`${z.n} đạt ${pc(z.p,0)} target`,`Doanh thu ${sh(z.r)} / ${sh(z.t)}`,'target','Điều chỉnh']));
+ const miss=[];for(const d of days(7).concat([TODAY]))for(const p of PK){if(d===TODAY&&nowM()<PARTS[p][3]+60)continue;if(!S.rev[d]?.[p])miss.push(`${PARTS[p][0]} ${vn(pd(d))}`)}
+ if(miss.length)out.push(['info',`${miss.length} ca chưa nhập doanh thu`,miss.slice(0,3).join(', '),'revenue','Nhập ngay']);
+ const rq=S.req.filter(r=>r.st==='chờ').length;if(rq)out.push(['info',`${rq} yêu cầu nghỉ/đổi ca chờ duyệt`,'Từ góc nhân viên','roster','Duyệt']);
+ return out.slice(0,7)}
+function zoneStats(D){const tp_=tablePerf(D);return S.zones.map(z=>{const ts=S.tables.filter(t=>t.z===z.id);const r=ts.reduce((a,t)=>a+tp_[t.id].r,0),t=ts.reduce((a,t)=>a+tp_[t.id].t,0),seats=ts.reduce((a,t)=>a+t.seats,0),b=ts.reduce((a,t)=>a+tp_[t.id].b,0);return{...z,r,t,p:r/(t||1),seats,rps:r/(seats||1)/D.length,turn:b/(ts.length||1)/D.length}})}
+function zonePerf(D){return zoneStats(D).map(z=>`<div class="hb"><span>${esc(z.n)}</span><div class="bar"><i style="width:${Math.min(100,z.p*80)}%;background:${z.p>=1?'var(--ok)':z.p>=.85?'var(--warn)':'var(--bad)'}"></i><em style="left:80%"></em></div><b class="n">${pc(z.p,0)}</b></div><div class="sm mut" style="margin:-4px 0 10px 120px">${sh(z.r)} · ${sh(z.rps)}/ghế/ngày · ${num(z.turn,1)} lượt/bàn/ngày</div>`).join('')+'<p class="note">Vạch đen là mốc 100% target.</p>'}
+function leader(D){const m=staffPerf(D);const L=S.staff.filter(s=>['FOH','BAR'].includes(s.dept)&&m[s.id].h>0).map(s=>({s,...m[s.id]})).sort((a,b)=>b.r/(b.t||1)-a.r/(a.t||1));
+ return `<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Nhân viên</th><th class="n">Doanh thu</th><th class="n">% target</th><th class="n">HĐ TB/khách</th><th class="n">Tỷ lệ upsell</th><th class="n">DT/giờ làm</th></tr></thead><tbody>${L.map((x,i)=>{const p=x.r/(x.t||1);return`<tr><td>${i<3?`<span class="st ok">Top ${i+1}</span>`:i+1}</td><td>${who(x.s)}</td><td class="n">${sh(x.r)}</td><td class="n"><span class="st ${stat(p,1,.85)}">${pc(p,0)}</span></td><td class="n">${sh(x.r/(x.cv||1))}</td><td class="n">${pc(x.ub/(x.b||1),0)}</td><td class="n">${sh(x.r/(x.h||1))}</td></tr>`}).join('')}</tbody></table></div>`}
+function depMix(a){const tot=Object.values(a.dep).reduce((x,y)=>x+y,0)||1;const pt=S.staff.filter(s=>s.type==='PT').reduce((x,s)=>x+days(S.ui.per).reduce((y,d)=>y+wage(s,hrs(d,s.id,'act')),0),0);
+ return `<div style="display:flex;height:28px;border-radius:6px;overflow:hidden">${Object.keys(DEPT).filter(k=>a.dep[k]).map(k=>`<span style="width:${a.dep[k]/tot*100}%;background:${DEPT[k][1]}" title="${DEPT[k][0]}"></span>`).join('')}</div>
+ ${Object.keys(DEPT).filter(k=>a.dep[k]).map(k=>`<div class="hb"><span><i class="dot" style="background:${DEPT[k][1]}"></i>${DEPT[k][0]}</span><div class="bar"><i style="width:${a.dep[k]/tot*100}%;background:${DEPT[k][1]}"></i></div><b class="n">${sh(a.dep[k])}</b></div>`).join('')}
+ <p class="sm" style="margin-top:12px">Part-time chiếm <b>${pc(pt/tot,0)}</b> quỹ lương, full-time <b>${pc(1-pt/tot,0)}</b>.</p>`}
+function drawCombo(D){const el=$('#combo');if(!el)return;const W=el.clientWidth,H=260,pl=48,pr=44,pt=10,pb=26,lt=S.outlet.lt;const rows=D.map(d=>{const r=dayRev(d).r;return{d,r,t:dayT(d),l:dayLab(d).c/(r||1)}});const mx=Math.max(...rows.map(x=>Math.max(x.r,x.t)))*1.1||1,lm=Math.max(.35,...rows.map(x=>x.l))*1.05;const bw=(W-pl-pr)/rows.length;const y=v=>pt+(H-pt-pb)*(1-v/mx),yl=v=>pt+(H-pt-pb)*(1-v/lm);
+ let s=`<svg width="${W}" height="${H}">`;for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${sh(v)}</text><text x="${W-pr+6}" y="${yl(lm*i/4)+4}" font-size="11" fill="var(--warn)">${pc(lm*i/4,0)}</text>`}
+ rows.forEach((x,i)=>{const cx=pl+i*bw+bw/2,w=Math.max(3,bw*.62);s+=`<rect x="${cx-w/2}" y="${y(x.r)}" width="${w}" height="${H-pb-y(x.r)}" rx="3" fill="${x.r>=x.t?'var(--pri)':'color-mix(in srgb,var(--pri) 55%,var(--card))'}"><title>${vnf(pd(x.d))}: ${vnd(x.r)} / target ${vnd(x.t)} · labor ${pc(x.l)}</title></rect><line x1="${cx-w/2-2}" x2="${cx+w/2+2}" y1="${y(x.t)}" y2="${y(x.t)}" stroke="var(--ink)" stroke-width="2"/>`;const step=Math.ceil(rows.length/10);if(i%step===0)s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${rows.length<=7?DOW[pd(x.d).getDay()]+' ':''}${vn(pd(x.d))}</text>`});
+ s+=`<line x1="${pl}" x2="${W-pr}" y1="${yl(lt)}" y2="${yl(lt)}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${W-pr-4}" y="${yl(lt)-5}" text-anchor="end" font-size="11" fill="var(--warn)">mục tiêu ${pc(lt,0)}</text>`;
+ s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${rows.map((x,i)=>`${pl+i*bw+bw/2},${yl(x.l)}`).join(' ')}"/>`+rows.map((x,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${yl(x.l)}" r="${rows.length>14?2.5:4}" fill="${x.l>lt?'var(--bad)':'var(--acc)'}"/>`).join('');el.innerHTML=s+'</svg>'}
+function drawScatter(D){const el=$('#sct');if(!el)return;const m=staffPerf(D);const P=S.staff.filter(s=>['FOH','BAR'].includes(s.dept)&&m[s.id].h>0).map(s=>({s,h:m[s.id].h,r:m[s.id].r}));if(!P.length){el.innerHTML='';return}const W=el.clientWidth,H=280,pl=52,pb=34,pt=12,pr=16;const mh=Math.max(...P.map(p=>p.h))*1.1,mr=Math.max(...P.map(p=>p.r))*1.12;const x=v=>pl+(W-pl-pr)*v/mh,y=v=>pt+(H-pt-pb)*(1-v/mr);
+ const ah=P.reduce((a,p)=>a+p.h,0)/P.length,ar=P.reduce((a,p)=>a+p.r,0)/P.length;let s=`<svg width="${W}" height="${H}"><line x1="${x(ah)}" x2="${x(ah)}" y1="${pt}" y2="${H-pb}" stroke="var(--line)" stroke-dasharray="4 4"/><line x1="${pl}" x2="${W-pr}" y1="${y(ar)}" y2="${y(ar)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${(W+pl)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">Giờ làm thực tế</text><text x="${pl-6}" y="${y(mr/1.12)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${sh(mr/1.12)}</text><text x="${pl-6}" y="${H-pb}" text-anchor="end" font-size="11" fill="var(--mut)">0</text>`;
+ const lab=new Set([...P].sort((a,b)=>b.r/b.h-a.r/a.h).slice(0,2).concat([...P].sort((a,b)=>a.r/a.h-b.r/b.h).slice(0,2)).map(p=>p.s.id));
+ P.forEach(p=>{s+=`<circle cx="${x(p.h)}" cy="${y(p.r)}" r="7" fill="${p.s.c}" opacity=".85"><title>${esc(p.s.name)}: ${num(p.h,0)} giờ · ${vnd(p.r)}</title></circle>`;if(lab.has(p.s.id)){const nm=esc(p.s.name.split(' ').slice(-1)[0]);const right=x(p.h)<W-80;s+=`<text x="${x(p.h)+(right?10:-10)}" y="${y(p.r)+4}" font-size="12" font-weight="600" fill="var(--ink)" text-anchor="${right?'start':'end'}">${nm}</text>`}});el.innerHTML=s+'</svg>'}
+
+/* ========== HEATMAP ========== */
+let tips=[];
+function heatWeek(wk,o){const m=pd(wk),st=o.st,dl=Array.from({length:7},(_,i)=>ds(add(m,i)));let mn=1e9,mx=0;dl.forEach(d=>{const w=win(d);mn=Math.min(mn,w.po);mx=Math.max(mx,winC(d))});mn=Math.floor(mn/st)*st;const cols=[];for(let t=mn;t<mx;t+=st)cols.push(t);
+ const lw=o.rows?'110px':'62px';let h=`<div class="scroll"><div class="hm" style="grid-template-columns:${lw} repeat(${cols.length},minmax(${st===30?24:34}px,1fr));min-width:${cols.length*(st===30?26:36)+70}px"><div></div>${cols.map(t=>`<div class="h">${t%60===0||st===60?hm(t).replace(':00','h'):''}</div>`).join('')}`;
+ const rows=o.rows||dl.map(d=>({d,l:`${DOW[pd(d).getDay()]} ${vn(pd(d))}`}));
+ let maxC=1;const cells=rows.map(r=>cols.map(t=>{const d=r.d,w=win(d),mid=t+st/2;if(mid<w.po||mid>=winC(d))return null;const src=o.src==='act'&&d<TODAY?'act':'plan';const L=heads(d,mid,src,r.dept||o.dp||'');const nd=r.dept?null:need(d,mid);maxC=Math.max(maxC,L.length);return{d,t,L,nd,pp:mid<w.o||mid>=w.c}}));
+ rows.forEach((r,ri)=>{h+=`<div class="l">${esc(r.l)}</div>`;cells[ri].forEach(c=>{if(!c){h+='<div class="c x"></div>';return}const n=c.L.length;let cls,sty='';if(o.c==='gap'&&c.nd!=null){const g=Math.max(-3,Math.min(3,n-c.nd));cls='q'+g}else{cls='';const a=Math.round(n/maxC*85);sty=`background:color-mix(in srgb,var(--prid) ${a}%,var(--soft));color:${a>45?'#fff':'var(--ink)'}`}
+  const i=tips.length;tips.push(`<b>${DOWL[pd(c.d).getDay()]} ${vn(pd(c.d))} · ${hm(c.t)}–${hm(c.t+st)}</b><br>Có mặt: ${n} người${c.nd!=null?` · Cần: ${c.nd}`:''}${c.pp?'<br><i>Giờ chuẩn bị/dọn dẹp</i>':''}<br>${c.L.map(id=>{const s=sb(id);return esc(s.name)+' ('+DEPT[s.dept][0]+')'}).join('<br>')||'Không có ai'}<br>Chi phí khung giờ: ${sh(c.L.reduce((a,id)=>{const s=sb(id);return a+(s.type==='PT'?s.rate:s.rate/s.std)*st/60},0))}`);
+  h+=`<div class="c ${cls} ${c.pp?'pp':''}" style="${sty}" data-tip="${i}" data-d="${c.d}">${n}</div>`})});
+ return h+'</div></div>'+(o.c==='gap'?`<div class="legend" style="margin-top:8px"><span><i class="q-2"></i>Thiếu ≥2</span><span><i class="q-1"></i>Thiếu 1</span><span><i class="q0"></i>Đủ</span><span><i class="q1"></i>Thừa 1</span><span><i class="q2"></i>Thừa ≥2</span><span><i class="x" style="background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)"></i>Ngoài giờ hoạt động</span><span>Ô mờ: giờ chuẩn bị/dọn dẹp</span></div>`:'')}
+function bindHeat(){const tip=$('#tip');$$('.hm .c[data-tip]').forEach(c=>{const show=e=>{tip.innerHTML=tips[c.dataset.tip];tip.style.display='block';const r=c.getBoundingClientRect();let x=r.left+r.width/2-130,y=r.bottom+8;x=Math.max(8,Math.min(innerWidth-270,x));if(y+tip.offsetHeight>innerHeight)y=r.top-tip.offsetHeight-8;tip.style.left=x+'px';tip.style.top=y+'px'};c.addEventListener('pointerenter',show);c.addEventListener('click',show);c.addEventListener('pointerleave',()=>tip.style.display='none')})}
+V.heatmap=()=>{tips=[];const H=S.ui.hm,m=pd(H.wk),st=+H.st;const dl=Array.from({length:7},(_,i)=>ds(add(m,i)));
+ let short=0,over=0,waste=0,tot=0,ch=0,peak={n:0};let costH=0,hh=0;dl.forEach(d=>{const l=dayLab(d,'plan');costH+=l.c;hh+=l.h});const avg=costH/(hh||1);
+ dl.forEach(d=>{const w=win(d);for(let t=w.o;t<w.c;t+=st){const n=heads(d,t+st/2,'plan').length,nd=need(d,t+st/2),g=n-nd;if(g<0)short++;if(g>0){over++;waste+=g*avg*st/60}if(n>peak.n)peak={n,d,t}}});
+ const seg=(id,arr,v)=>`<div class="seg">${arr.map(([k,n])=>`<button data-hm="${id}" data-v="${k}" class="${String(v)===String(k)?'on':''}">${n}</button>`).join('')}</div>`;
+ const ctl=`<div class="row" style="margin-bottom:12px">${seg('m',[['week','Tuần'],['day','Ngày'],['shift','Ca']],H.m)}${seg('c',[['gap','So với nhu cầu'],['cnt','Số lượng']],H.c)}${seg('st',[[30,'30 phút'],[60,'60 phút']],H.st)}${seg('src',[['plan','Kế hoạch'],['act','Thực tế']],H.src)}<select id="hdp" aria-label="Bộ phận"><option value="">Tất cả bộ phận</option>${Object.entries(DEPT).map(([k,v])=>`<option value="${k}" ${H.dp===k?'selected':''}>${v[0]}</option>`).join('')}</select><span class="sp"></span><button class="btn s" data-wk="-7">‹ Tuần trước</button><button class="btn s" data-wk="0">Tuần này</button><button class="btn s" data-wk="7">Tuần sau ›</button></div>`;
+ const sum=`<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>Tuần</span><b>${vn(m)}–${vn(add(m,6))}</b><span>${S.pub[H.wk]?'Đã công bố':'Bản nháp'}</span></div><div class="kpi"><span>Giờ cao điểm</span><b>${peak.n} người</b><span>${peak.d?DOW[pd(peak.d).getDay()]+' '+hm(peak.t):''}</span></div><div class="kpi"><span>Tổng giờ công</span><b>${num(hh,0)} giờ</b><span>Chi phí ${sh(costH)}</span></div><div class="kpi"><span>Khung giờ thiếu người</span><b class="dn">${short}</b><span>mỗi khung ${st} phút</span></div><div class="kpi"><span>Khung giờ thừa người</span><b style="color:var(--info)">${over}</b><span>trong giờ mở cửa</span></div><div class="kpi"><span>Chi phí lãng phí ước tính</span><b class="wn">${sh(waste)}</b><span>giờ thừa × lương TB ${sh(avg)}/giờ</span></div></div>`;
+ let body;
+ if(H.m==='week')body=heatWeek(H.wk,{st,c:H.c,src:H.src,dp:H.dp});
+ else if(H.m==='day'){const d=dl.includes(S.ui.rd)?S.ui.rd:dl[0];body=`<div class="row" style="margin-bottom:10px">${dl.map(x=>`<button class="btn s ${x===d?'p':''}" data-hd="${x}">${DOW[pd(x).getDay()]} ${vn(pd(x))}</button>`).join('')}</div>`+heatWeek(H.wk,{st,c:H.c,src:H.src,rows:[{d,l:'Tổng'}].concat(Object.keys(DEPT).map(k=>({d,dept:k,l:DEPT[k][0]})))})+'<p class="note">Theo bộ phận hiển thị mật độ; dòng Tổng so với nhu cầu.</p>'}
+ else{const SH=[['Sáng',540,840],['Trưa–chiều',840,1020],['Tối',1020,1440]];body=`<div class="scroll"><table><thead><tr><th>Ngày</th>${SH.map(s=>`<th class="n">${s[0]} (${hm(s[1])}–${hm(s[2])})</th>`).join('')}</tr></thead><tbody>${dl.map(d=>{const w=win(d);return`<tr><td><b>${DOW[pd(d).getDay()]}</b> ${vn(pd(d))}</td>${SH.map(s=>{let n=0,nd=0,c=0;for(let t=Math.max(s[1],w.po);t<Math.min(s[2],winC(d));t+=30){n+=heads(d,t+15,H.src==='act'&&d<TODAY?'act':'plan',H.dp).length;nd+=need(d,t+15);c++}if(!c)return'<td></td>';const a=n/c,b=nd/c,g=Math.max(-3,Math.min(3,Math.round(a-b)));return`<td class="n"><span class="st" style="font-size:13px" ><i class="dot q${g}" style="width:10px;height:10px"></i>${num(a,1)} / cần ${num(b,1)}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table></div><p class="note">Số người trung bình có mặt trong ca so với nhu cầu trung bình.</p>`}
+ return ctl+sum+`<div class="card">${body}</div><p class="note">Nhu cầu nhân sự được dự báo theo đường cong doanh thu mẫu (cao điểm 12:00–13:30 và 18:30–20:30) và trọng số ngày trong tuần. Bấm hoặc rê chuột vào ô để xem danh sách người.</p>`};
+V.heatmapAfter=bindHeat;
+
+/* ========== ROSTER ========== */
+V.roster=()=>{const rv=S.ui.rv,a=pd(S.ui.rd),m=mon(a),wk=ds(m);const W=weekWarn(m);const lt=S.outlet.lt;let pc_=0,bd=0;for(let i=0;i<7;i++){const d=ds(add(m,i));pc_+=dayLab(d,'plan').c;bd+=dayT(d)*lt}
+ const ratio=pc_/(bd||1);
+ const top=`<div class="row" style="margin-bottom:12px"><div class="seg">${[['day','Ngày'],['week','Tuần'],['month','Tháng']].map(([k,n])=>`<button data-rv="${k}" class="${rv===k?'on':''}">${n}</button>`).join('')}</div><button class="btn s" data-rn="-1">‹</button><b>${rv==='day'?DOWL[a.getDay()]+' '+vnf(a):rv==='week'?`${vn(m)} – ${vnf(add(m,6))}`:`Tháng ${a.getMonth()+1}/${a.getFullYear()}`}</b><button class="btn s" data-rn="1">›</button><button class="btn s" data-rn="0">Hôm nay</button><span class="sp"></span><span class="st ${S.pub[wk]?'ok':'wn'}">${S.pub[wk]?'Đã công bố':'Bản nháp'}</span><button class="btn s" id="undo" ${S.undo.length?'':'disabled'}>Hoàn tác</button><button class="btn s" id="copyw">Sao chép tuần trước</button><button class="btn s a" id="auto">Gợi ý tự động</button><button class="btn s p" id="pub">${S.pub[wk]?'Mở lại bản nháp':'Công bố roster'}</button></div>
+ <div class="card" style="margin-bottom:14px"><div class="row"><b>Ngân sách lương tuần</b><span class="mut sm">Chi phí đã xếp ${vnd(pc_)} / ngân sách ${vnd(bd)} (${pc(lt,0)} × target tuần)</span><span class="sp"></span><span class="st ${ratio<=1?'ok':ratio<=1.05?'wn':'bad'}">${pc(ratio,0)} ngân sách</span></div><div class="bar" style="height:12px;margin-top:8px"><i style="width:${Math.min(100,ratio*100)}%;background:${ratio<=1?'var(--ok)':ratio<=1.05?'var(--warn)':'var(--bad)'}"></i></div></div>`;
+ const rq=S.req.filter(r=>r.st==='chờ');const req=rq.length?`<div class="card" style="margin-bottom:14px"><h3>Yêu cầu chờ duyệt</h3>${rq.map(r=>{const s=sb(r.sid);return`<div class="act"><i style="background:var(--info)"></i><div><p>${esc(s?.name)} · ${esc(r.type)} ${DOW[pd(r.d).getDay()]} ${vn(pd(r.d))}</p><span>${esc(r.why)}${ros(r.d,r.sid)?` · đang có ca ${ros(r.d,r.sid)}`:''}</span></div><button class="btn s p" data-rq="${r.id}" data-ok="1">Duyệt</button><button class="btn s" data-rq="${r.id}" data-ok="0">Từ chối</button></div>`}).join('')}</div>`:'';
+ let body='';
+ if(rv==='week'){const dl=Array.from({length:7},(_,i)=>ds(add(m,i)));
+  body=`<div class="card"><div class="row" style="margin-bottom:10px"><b class="sm">Thư viện ca</b><span class="mut sm">kéo thả vào ô, hoặc bấm vào ô để chọn</span><div class="lib">${S.tpl.map(t=>`<span class="chip" draggable="true" data-tpl="${t.k}" style="--c:${t.c||'var(--pri)'}">${t.k} <small>${t.s}–${t.e}</small></span>`).join('')}</div></div><div class="scroll"><table class="rg"><thead><tr><th>Nhân viên</th>${dl.map(d=>`<th class="${d===TODAY?'today':''}" style="text-align:center">${DOW[pd(d).getDay()]} ${vn(pd(d))}</th>`).join('')}<th class="n">Giờ</th><th class="n">Chi phí</th></tr></thead><tbody>`;
+  for(const k of Object.keys(DEPT)){const ss=S.staff.filter(s=>s.dept===k&&s.status!=='Đã nghỉ việc');if(!ss.length)continue;body+=`<tr class="grp"><td colspan="10"><i class="dot" style="background:${DEPT[k][1]}"></i>${DEPT[k][0]}</td></tr>`;
+   for(const s of ss){let c=0;body+=`<tr><td>${who(s)}</td>${dl.map(d=>{const t=tp(ros(d,s.id));c+=wage(s,tH(ros(d,s.id)));return`<td class="cl ${d===TODAY?'today':''}" data-d="${d}" data-s="${s.id}">${t?`<span class="chip" draggable="true" data-mv="${d}|${s.id}" style="--c:${t.c||DEPT[s.dept][1]}">${t.k}<small>${t.s}–${t.e}</small></span>`:'<span class="add">+</span>'}</td>`}).join('')}<td class="n"><b class="${W[s.id].h>s.maxH?'dn':''}">${num(W[s.id].h,1)}</b>${W[s.id].w.length?`<div class="warn" title="${esc(W[s.id].w.join('; '))}">⚠ ${W[s.id].w.length} cảnh báo</div>`:''}</td><td class="n">${sh(c)}</td></tr>`}}
+  const F=dl.map(d=>{const l=dayLab(d,'plan');return{n:S.staff.filter(s=>ros(d,s.id)).length,h:l.h,c:l.c,t:dayT(d)}});
+  body+=`</tbody><tfoot><tr class="ft"><td>Số người</td>${F.map(f=>`<td>${f.n}</td>`).join('')}<td></td><td></td></tr><tr class="ft"><td>Giờ công</td>${F.map(f=>`<td>${num(f.h,0)}</td>`).join('')}<td class="n">${num(F.reduce((a,f)=>a+f.h,0),0)}</td><td></td></tr><tr class="ft"><td>Chi phí lương</td>${F.map(f=>`<td>${sh(f.c)}</td>`).join('')}<td></td><td class="n">${sh(pc_)}</td></tr><tr class="ft"><td>Target doanh thu</td>${F.map(f=>`<td>${sh(f.t)}</td>`).join('')}<td></td><td></td></tr><tr class="ft"><td>Labor cost % dự kiến</td>${F.map(f=>`<td><span class="st ${f.c/f.t<=lt?'ok':f.c/f.t<=lt+.03?'wn':'bad'}">${pc(f.c/f.t,0)}</span></td>`).join('')}<td></td><td></td></tr></tfoot></table></div>
+  ${Object.values(W).some(x=>x.w.length)?`<div style="margin-top:12px"><b class="sm">Cảnh báo</b><ul class="sm" style="margin:6px 0 0;padding-left:18px">${S.staff.filter(s=>W[s.id].w.length).map(s=>`<li><b>${esc(s.name)}</b>: ${esc(W[s.id].w.join('; '))}</li>`).join('')}</ul></div>`:''}</div>`}
+ else if(rv==='day'){const d=S.ui.rd,w=win(d),o=w.po,c=winC(d),sp=(c-o)||1;const ss=S.staff.filter(s=>tp(ros(d,s.id)));
+  body=`<div class="card"><div class="scroll"><div style="min-width:640px"><div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px;align-items:center"><div></div><div style="position:relative;height:18px">${Array.from({length:Math.ceil(sp/60)},(_,i)=>{const t=Math.ceil(o/60)*60+i*60;return t<c?`<span class="sm mut" style="position:absolute;left:${(t-o)/sp*100}%;transform:translateX(-50%);font-size:11px">${hm(t).slice(0,2)}h</span>`:''}).join('')}</div>
+  ${ss.map(s=>{const t=tp(ros(d,s.id));const l=Math.max(0,(tm(t.s)-o)/sp*100),wd=Math.min(100-l,(tm(t.e)-tm(t.s))/sp*100);return`<div>${who(s)}</div><div class="tl"><span style="left:${l}%;width:${wd}%;--c:${DEPT[s.dept][1]}" data-d="${d}" data-s="${s.id}" class="cl">${t.k} ${t.s}–${t.e}</span></div>`}).join('')}
+  <div><b class="sm">Có mặt / cần</b></div><div style="display:flex;align-items:flex-end;height:70px;gap:1px">${(()=>{let x='';for(let t=Math.floor(o/30)*30;t<c;t+=30){const n=heads(d,t+15,'plan').length,nd=need(d,t+15),g=n-nd;x+=`<div title="${hm(t)}: ${n} người, cần ${nd}" style="flex:1;position:relative;height:100%"><i style="position:absolute;bottom:0;left:0;right:0;height:${n/16*100}%;background:${g<0?'var(--bad)':g>1?'var(--info)':'var(--pri)'};border-radius:2px 2px 0 0;opacity:.8"></i><i style="position:absolute;left:0;right:0;bottom:${nd/16*100}%;border-top:2px solid var(--ink)"></i></div>`}return x})()}</div></div></div></div>
+  <p class="note">Cột màu: số người có mặt; vạch đen: số người cần. Đỏ = thiếu, xanh dương = thừa ≥2. Bấm vào thanh ca để đổi ca.</p>${ss.length?'':'<p>Chưa có ai được xếp ca ngày này.</p>'}
+  <div class="row"><b class="sm">Thêm người vào ngày này:</b><select id="addp"><option value="">Chọn nhân viên…</option>${S.staff.filter(s=>!ros(d,s.id)&&s.status==='Đang làm').map(s=>`<option value="${s.id}">${esc(s.name)} – ${DEPT[s.dept][0]}</option>`).join('')}</select></div></div>`}
+ else{const y=a.getFullYear(),mo=a.getMonth(),f=new Date(y,mo,1),st=mon(f);body=`<div class="card"><div class="cal">${['T2','T3','T4','T5','T6','T7','CN'].map(x=>`<div class="h">${x}</div>`).join('')}`;
+  for(let i=0;i<42;i++){const dd=add(st,i);if(i>=35&&dd.getMonth()!==mo)break;const d=ds(dd),n=S.staff.filter(s=>ros(d,s.id)).length,l=dayLab(d,'plan'),t=dayT(d),r=l.c/t;
+   body+=`<div class="d ${dd.getMonth()!==mo?'o':''}" data-cd="${d}" style="${d===TODAY?'border-color:var(--acc);border-width:2px':''}"><b>${dd.getDate()}</b><br>${n?`<i class="dot" style="background:${r<=lt?'var(--ok)':r<=lt+.03?'var(--warn)':'var(--bad)'}"></i>${n} người<br><span class="mut">${sh(l.c)} · ${pc(r,0)}</span>`:'<span class="mut">Chưa xếp</span>'}</div>`}
+  body+=`</div><div class="legend" style="margin-top:10px"><span><i class="dot" style="background:var(--ok)"></i>Labor % trong ngưỡng</span><span><i class="dot" style="background:var(--warn)"></i>Vượt nhẹ</span><span><i class="dot" style="background:var(--bad)"></i>Vượt ngưỡng</span></div></div>`}
+ return top+req+body};
+V.rosterAfter=()=>{let drag=null;
+ $$('[draggable=true]').forEach(e=>e.addEventListener('dragstart',ev=>{drag=e.dataset.tpl?{tpl:e.dataset.tpl}:{mv:e.dataset.mv};ev.dataTransfer.setData('text/plain','x');ev.dataTransfer.effectAllowed='move'}));
+ $$('.rg td.cl').forEach(td=>{td.addEventListener('dragover',e=>{e.preventDefault();td.classList.add('drop')});td.addEventListener('dragleave',()=>td.classList.remove('drop'));td.addEventListener('drop',e=>{e.preventDefault();td.classList.remove('drop');if(!drag)return;const d=td.dataset.d,s=td.dataset.s;pushUndo();if(drag.tpl)setR(d,s,drag.tpl);else{const[d0,s0]=drag.mv.split('|');if(d0===d&&s0===s)return;const k=ros(d0,s0);setR(d0,s0,'');setR(d,s,k)}save();render()})})};
+function setR(d,s,k){S.roster[d]=S.roster[d]||{};if(k)S.roster[d][s]=k;else delete S.roster[d][s];S.pub[ds(mon(pd(d)))]=false}
+function shiftDlg(d,s){const st=sb(s),k=ros(d,s);openDlg(`<div class="in"><h3>${esc(st.name)} · ${DOWL[pd(d).getDay()]} ${vnf(pd(d))}</h3><div class="tplb">${S.tpl.map(t=>`<button data-pick="${t.k}" class="${t.k===k?'on':''}"><b>${esc(t.n)}</b><br><span class="sm mut">${t.s}–${t.e} · ${num(tH(t.k),1)} giờ · ${sh(wage(st,tH(t.k)))}</span></button>`).join('')}<button data-pick=""><b>Nghỉ</b><br><span class="sm mut">Bỏ ca ngày này</span></button></div><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" data-close>Đóng</button></div></div>`);
+ $$('#dlgc [data-pick]').forEach(b=>b.onclick=()=>{pushUndo();setR(d,s,b.dataset.pick);save();closeDlg();render()})}
+function autoFill(){const m=mon(pd(S.ui.rd));pushUndo();const added=[];for(let i=0;i<7;i++){const d=ds(add(m,i));if(d<TODAY)continue;for(let guard=0;guard<6;guard++){let worst=0;const w=win(d);for(let t=Math.max(w.o,1020);t<Math.min(w.c,1320);t+=30)worst=Math.min(worst,heads(d,t+15,'plan').length-need(d,t+15));if(worst>=0)break;const W=weekWarn(m);const c=S.staff.filter(s=>s.status==='Đang làm'&&['FOH','BAR'].includes(s.dept)&&!ros(d,s.id)&&W[s.id].h+6<=s.maxH).sort((a,b)=>wage(a,6)-wage(b,6))[0];if(!c)break;setR(d,c.id,'TO');added.push(`${c.name.split(' ').slice(-1)[0]} (${DOW[pd(d).getDay()]})`)}}
+ save();render();toast(added.length?`Đã thêm ${added.length} ca tối: ${added.join(', ')}. Bấm Hoàn tác nếu không muốn.`:'Không còn khung tối nào thiếu người, hoặc không còn người phù hợp.')}
+
+/* ========== SƠ ĐỒ CHỖ NGỒI ========== */
+const tsz=t=>{const n=t.seats,sp=t.shape||(n<=1?'stool':n<=2?'round':n<=4?'square':n<=8?'rect':'room');if(sp==='stool')return{r:14};if(sp==='round')return{r:Math.min(60,18+n*3)};if(sp==='square'){const a=Math.min(110,40+n*6);return{w:a,h:a,rx:10}}if(sp==='booth')return{w:Math.min(220,46+n*11),h:52,rx:26};if(sp==='room')return{w:Math.min(260,110+n*5),h:90,rx:12};return{w:Math.min(240,44+n*9),h:56,rx:10}};
+function vb(){let W=1000,H=640;for(const z of S.zones){W=Math.max(W,z.x+z.w+20);H=Math.max(H,z.y+z.h+20)}for(const t of S.tables){W=Math.max(W,t.x+90);H=Math.max(H,t.y+70)}return[W,H]}
+function floorSvg(ov,D,o={}){const part=o.part&&o.part!=='all'?o.part:null;const tp_=D?tablePerf(D,part):{};const mxR=Math.max(1,...Object.values(tp_).map(x=>x.r));const sel=S.ui.fl.sel,ed=S.ui.fl.ed&&!o.mini&&!o.assign;const[W,H]=vb();
+ let s=`<svg class="floor" id="${o.mini?'fm':'fl'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sơ đồ chỗ ngồi">`;
+ for(const z of S.zones){s+=`<g class="zn" data-z="${z.id}"><rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="14" fill="${z.c}" fill-opacity=".09" stroke="${z.c}" stroke-opacity=".6" stroke-dasharray="6 5" style="${ed?'cursor:move':''}"/><text x="${z.x+14}" y="${z.y+24}" font-size="17" font-weight="700" fill="${z.c}">${esc(z.n)}</text>${ed?`<rect data-zh="${z.id}" x="${z.x+z.w-18}" y="${z.y+z.h-18}" width="18" height="18" rx="4" fill="${z.c}" style="cursor:nwse-resize"/>`:''}</g>`}
+ for(const t of S.tables){const z=S.zones.find(x=>x.id===t.z);let fill=z?z.c:'#888',op=.9,sub=t.seats+' chỗ';
+  if(ov==='rev'){const v=(tp_[t.id]?.r||0)/mxR;fill='var(--prid)';op=.12+v*.88;sub=sh(tp_[t.id]?.r||0)}
+  else if(ov==='tgt'){const p=(tp_[t.id]?.r||0)/(tp_[t.id]?.t||1);fill=p>=1?'var(--ok)':p>=.85?'var(--warn)':'var(--bad)';sub=pc(p,0)}
+  else if(ov==='as'){const st=sb(S.assign[o.part]?.[t.id]);fill=st?st.c:'#9ca3af';sub=st?st.name.split(' ').slice(-1)[0]:'—'}
+  const sz=tsz(t),tc=ov==='rev'&&op<.5?'var(--ink)':'#fff';const cl=sel===t.id&&!o.mini&&!o.assign?'sel':'';
+  s+=`<g class="tb" data-t="${esc(t.id)}" transform="translate(${t.x},${t.y})">${sz.r?`<circle r="${sz.r}" fill="${fill}" fill-opacity="${op}" class="${cl}"/>`:`<rect x="${-sz.w/2}" y="${-sz.h/2}" width="${sz.w}" height="${sz.h}" rx="${sz.rx}" fill="${fill}" fill-opacity="${op}" class="${cl}"/>`}
+  ${t.seats>1||sz.r>14?`<text y="${sz.r?-1:-4}" text-anchor="middle" font-size="${sz.r?11:13}" font-weight="700" fill="${tc}">${esc(t.id)}</text><text y="${sz.r?11:12}" text-anchor="middle" font-size="10.5" fill="${tc}">${esc(sub)}</text>`:`<text y="4" text-anchor="middle" font-size="9" font-weight="700" fill="${tc}">${esc(t.id.slice(-2))}</text>`}</g>`}
+ return s+'</svg>'}
+const partSeg=(cur,all,attr)=>`<div class="seg">${(all?[['all','Cả ngày']]:[]).concat(PK.map(q=>[q,PARTS[q][0]])).map(([k,n])=>`<button data-${attr}="${k}" class="${cur===k?'on':''}">${n}</button>`).join('')}</div>`;
+V.floor=()=>{const F=S.ui.fl,D=days(S.ui.per),ov=F.ov;if(ov==='as'&&F.part==='all')F.part='E';const t=S.tables.find(x=>x.id===F.sel);const part=F.part;const tp_=tablePerf(D,part==='all'?null:part);const seats=S.tables.reduce((a,t)=>a+t.seats,0);const zo=S.zones.map(z=>`<option value="${z.id}">${esc(z.n)}</option>`).join('');
+ let side;
+ if(F.ed){side=`<h3>Thêm bàn</h3><div class="fg"><label class="f">Loại bàn<select id="nt_sh">${Object.entries(SHAPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label class="f">Số chỗ ngồi<input id="nt_s" type="number" min="1" max="40" value="4"></label><label class="f">Khu vực<select id="nt_z">${zo}</select></label><label class="f">Số lượng<input id="nt_n" type="number" min="1" max="20" value="1"></label></div><button class="btn s p" id="addt" style="margin-top:10px">Thêm bàn</button>`
+  +(t?`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><h3>Bàn ${esc(t.id)}</h3><div class="fg"><label class="f">Mã bàn<input id="et_id" value="${esc(t.id)}"></label><label class="f">Loại bàn<select id="et_sh">${Object.entries(SHAPES).map(([k,v])=>`<option value="${k}" ${k===(t.shape||'square')?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">Số chỗ ngồi<input id="et_s" type="number" min="1" max="40" value="${t.seats}"></label><label class="f">Khu vực<select id="et_z">${S.zones.map(z=>`<option value="${z.id}" ${z.id===t.z?'selected':''}>${esc(z.n)}</option>`).join('')}</select></label><label class="f">Hệ số vị trí<input id="et_f" type="number" step=".1" min=".5" max="3" value="${t.f}"></label></div><div class="row" style="margin-top:10px"><button class="btn s p" id="savt">Lưu bàn</button><button class="btn s" id="dupt">Nhân bản</button><button class="btn s" id="delt" style="color:var(--bad)">Xóa bàn</button></div>`:'<p class="sm mut">Bấm vào một bàn để sửa loại bàn, số chỗ hoặc xóa.</p>')
+  +`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><h3>Khu vực</h3>${S.zones.map((z,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input type="color" id="zc${i}" value="${z.c}" aria-label="Màu" style="width:44px;padding:2px"><input id="zn${i}" value="${esc(z.n)}" aria-label="Tên khu vực" style="flex:1"><input id="zp${i}" value="${esc(z.p||'')}" aria-label="Ký hiệu bàn" title="Ký hiệu mã bàn" style="width:52px" maxlength="3"><button class="btn s" data-delz="${z.id}" aria-label="Xóa khu vực" style="color:var(--bad)">Xóa</button></div>`).join('')}<div class="row"><button class="btn s p" id="savz">Lưu khu vực</button><span class="sp"></span><input id="nz" placeholder="Tên khu vực mới" style="width:150px"><button class="btn s" id="addz">Thêm khu vực</button></div><p class="note">Kéo nền khu vực để di chuyển cả khu (kèm bàn), kéo ô vuông ở góc dưới phải để đổi kích thước. Ô nhỏ cạnh tên là ký hiệu mã bàn (A, B…).</p>`}
+ else if(t){const x=tp_[t.id],p=x.r/(x.t||1);side=`<h3>Bàn ${esc(t.id)} <small>${esc(S.zones.find(z=>z.id===t.z)?.n)} · ${SHAPES[t.shape]||''} · ${t.seats} chỗ</small></h3><p class="sm mut" style="margin-top:-4px">${part==='all'?'Cả ngày':PARTS[part][0]} · ${D.length} ngày qua</p><div class="g g2"><div><span class="sm mut">Doanh thu</span><br><b style="font-size:20px">${sh(x.r)}</b></div><div><span class="sm mut">% target</span><br><b style="font-size:20px" class="${p>=1?'up':p>=.85?'wn':'dn'}">${pc(p,0)}</b></div><div><span class="sm mut">Lượt khách</span><br><b>${nf.format(x.cv)}</b></div><div><span class="sm mut">Hóa đơn TB/khách</span><br><b>${sh(x.r/(x.cv||1))}</b></div><div><span class="sm mut">Vòng quay</span><br><b>${num(x.b/D.length,1)} lượt/ngày</b></div><div><span class="sm mut">Target/ngày TB</span><br><b>${sh(x.t/D.length)}</b></div></div><p class="sm" style="margin-top:12px"><b>Phụ trách hôm nay</b><br>${PK.map(q=>`${PARTS[q][0]}: ${esc(sb(workerFor(TODAY,q,t.id))?.name||'—')}`).join('<br>')}</p>`}
+ else side=`<h3>Tổng quan mặt bằng</h3><p>${S.tables.length} bàn/ghế · <b>${seats} chỗ ngồi</b> · ${S.zones.length} khu vực</p>${S.zones.map(z=>{const ts=S.tables.filter(t=>t.z===z.id),n=ts.reduce((a,t)=>a+t.seats,0);return`<div class="hb"><span><i class="dot" style="background:${z.c}"></i>${esc(z.n)}</span><div class="bar"><i style="width:${n/(seats||1)*100}%;background:${z.c}"></i></div><b class="n">${n} chỗ</b></div>`}).join('')}<p class="sm mut">Bấm vào một bàn để xem doanh thu, target và người phụ trách từng ca. Bấm “Chỉnh sửa sơ đồ” để thêm bớt khu vực và bàn.</p>`;
+ const showPart=ov!=='zone';
+ return `<div class="row" style="margin-bottom:12px"><div class="seg">${[['zone','Khu vực'],['as','Phân công'],['rev','Doanh thu'],['tgt','% target']].map(([k,n])=>`<button data-ov="${k}" class="${ov===k?'on':''}">${n}</button>`).join('')}</div>${showPart?partSeg(part,ov!=='as','fp'):''}<span class="sp"></span><button class="btn s ${F.ed?'p':''}" id="edt">${F.ed?'Xong chỉnh sửa':'Chỉnh sửa sơ đồ'}</button></div>
+ <div class="g g21"><div class="card" style="padding:8px">${floorSvg(ov,D,{part})}</div><div class="card">${side}</div></div>${ov==='as'?`<div class="card" style="margin-top:14px"><div class="legend">${[...new Set(Object.values(S.assign[part]||{}))].map(id=>{const s=sb(id);return s?`<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`:''}).join('')}</div><p class="note">${PARTS[part][0]}. Đổi phân công ở trang Target & phân công.</p></div>`:''}`};
+V.floorAfter=()=>{const svg=$('#fl');if(!svg)return;let dr=null;const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+ svg.addEventListener('pointerdown',e=>{const ed=S.ui.fl.ed,p=pt(e);const zh=e.target.closest('[data-zh]'),g=e.target.closest('.tb'),zn=e.target.closest('.zn');
+  if(!ed){if(g){S.ui.fl.sel=S.ui.fl.sel===g.dataset.t?null:g.dataset.t;save(false);render()}return}
+  if(zh){const z=S.zones.find(x=>x.id===zh.dataset.zh);dr={k:'rs',z,w0:z.w,h0:z.h,p0:p,rc:zh.parentNode.querySelector('rect'),zh}}
+  else if(g){const t=S.tables.find(x=>x.id===g.dataset.t);dr={k:'t',t,g,dx:p.x-t.x,dy:p.y-t.y,moved:false}}
+  else if(zn){const z=S.zones.find(x=>x.id===zn.dataset.z);dr={k:'z',z,zn,p0:p,x0:z.x,y0:z.y,ts:S.tables.filter(t=>t.z===z.id).map(t=>[t,t.x,t.y,[...svg.querySelectorAll('.tb')].find(g=>g.dataset.t===t.id)])}}
+  if(dr){svg.setPointerCapture(e.pointerId);e.preventDefault()}});
+ svg.addEventListener('pointermove',e=>{if(!dr)return;const p=pt(e),sn=v=>Math.round(v/5)*5;dr.moved=true;
+  if(dr.k==='t'){dr.t.x=sn(p.x-dr.dx);dr.t.y=sn(p.y-dr.dy);dr.g.setAttribute('transform',`translate(${dr.t.x},${dr.t.y})`)}
+  else if(dr.k==='z'){const dx=sn(p.x-dr.p0.x),dy=sn(p.y-dr.p0.y);dr.z.x=Math.max(0,dr.x0+dx);dr.z.y=Math.max(0,dr.y0+dy);const ax=dr.z.x-dr.x0,ay=dr.z.y-dr.y0;dr.zn.setAttribute('transform',`translate(${ax},${ay})`);dr.ts.forEach(([t,x,y,g])=>{t.x=x+ax;t.y=y+ay;g&&g.setAttribute('transform',`translate(${t.x},${t.y})`)})}
+  else{const z=dr.z;z.w=Math.max(120,sn(dr.w0+p.x-dr.p0.x));z.h=Math.max(90,sn(dr.h0+p.y-dr.p0.y));dr.rc.setAttribute('width',z.w);dr.rc.setAttribute('height',z.h);dr.zh.setAttribute('x',z.x+z.w-18);dr.zh.setAttribute('y',z.y+z.h-18)}});
+ const end=()=>{if(!dr)return;const d=dr;dr=null;if(d.moved)save();if(d.k==='t')S.ui.fl.sel=d.t.id;render()};
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);};
+
+/* ========== TARGET & PHÂN CÔNG ========== */
+V.target=()=>{const D=days(S.ui.per),G=S.ui.tg,m=mon(T0);const wT=Array.from({length:7},(_,i)=>dayT(ds(add(m,i)))).reduce((a,b)=>a+b,0);const tot=Object.values(S.zoneW).reduce((a,b)=>a+b,0);const today=dayT(TODAY);
+ const sp=staffPerf(D);const ls=S.staff.filter(s=>['FOH','BAR'].includes(s.dept)&&(sp[s.id].t>0||sp[s.id].r>0)).sort((a,b)=>sp[b.id].r/(sp[b.id].t||1)-sp[a.id].r/(sp[a.id].t||1));
+ const pool=S.staff.filter(s=>['FOH','BAR','MGT'].includes(s.dept)&&s.status==='Đang làm');const cnt={};Object.values(S.assign[G.part]).forEach(id=>cnt[id]=(cnt[id]||0)+1);
+ return `<div class="card" style="margin-bottom:14px"><h3>Phân bổ target từ trên xuống</h3><div class="row" style="gap:6px;align-items:stretch">${[['Tháng '+(T0.getMonth()+1),S.outlet.target],['Tuần này',wT],['Hôm nay',today],[PARTS[G.part][0]+' hôm nay',today*PARTS[G.part][1]]].map((x,i)=>`<div style="flex:1;min-width:130px;background:var(--soft);border-radius:10px;padding:10px"><span class="sm mut">${x[0]}</span><br><b style="font-size:20px">${sh(x[1])}</b></div>${i<3?'<span style="align-self:center;color:var(--mut)">→</span>':''}`).join('')}</div>
+ <div style="margin-top:14px">${S.zones.map(z=>`<div class="hb" style="grid-template-columns:110px minmax(0,1fr) 54px 92px"><span><i class="dot" style="background:${z.c}"></i>${esc(z.n)}</span><input type="range" min="0" max="80" value="${S.zoneW[z.id]}" data-zw="${z.id}" aria-label="Tỷ trọng ${esc(z.n)}"><b class="n">${pc(S.zoneW[z.id]/tot,0)}</b><span class="n sm">${sh(today*S.zoneW[z.id]/tot)}/ngày</span></div>`).join('')}<p class="sm ${Math.abs(tot-100)<.5?'up':'wn'}">Tổng tỷ trọng: ${num(tot,0)}% ${Math.abs(tot-100)<.5?'– khớp 100%':''} <button class="btn s" id="norm">Cân bằng về 100%</button></p></div><p class="note">Target ngày = target tháng × trọng số thứ trong tuần. Target bàn = target khu vực × (số ghế × hệ số vị trí) / tổng của khu vực. Target nhân viên = tổng target các bàn được giao trong ca.</p></div>
+ <div class="g g21"><div class="card"><div class="row" style="margin-bottom:10px"><h3 style="margin:0">Giao bàn cho nhân viên</h3><div class="seg">${PK.map(q=>`<button data-tp="${q}" class="${G.part===q?'on':''}">${PARTS[q][0]}</button>`).join('')}</div></div><p class="sm mut" style="margin:0 0 8px">Chọn một nhân viên bên phải, rồi bấm vào các bàn để giao.</p>${floorSvg('as',null,{part:G.part,assign:1})}</div>
+ <div class="card"><h3>Nhân viên <small>${PARTS[G.part][0]}</small></h3>${pool.map(s=>`<button class="btn" data-ts="${s.id}" style="width:100%;justify-content:flex-start;margin-bottom:6px;${G.sel===s.id?'border-color:var(--pri);background:var(--pri2)':''}">${avatar(s)}<span style="flex:1;text-align:left">${esc(s.name)}<br><small class="mut">${esc(s.level)}</small></span><span class="sm">${cnt[s.id]||0} bàn<br><small class="mut">${sh(S.tables.filter(t=>S.assign[G.part][t.id]===s.id).reduce((a,t)=>a+tblT(TODAY,t.id)*PARTS[G.part][1],0))}</small></span></button>`).join('')}<button class="btn s" data-ts="" style="${G.sel===''?'border-color:var(--pri)':''}">Bỏ phân công</button></div></div>
+ <div class="card" style="margin-top:14px"><h3>Target & thực tế theo nhân viên <small>${D.length} ngày qua</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th class="n">Target</th><th class="n">Thực tế</th><th>Tiến độ</th><th class="n">HĐ TB/khách</th><th class="n">Upsell</th><th class="n">DT nhóm ưu tiên</th></tr></thead><tbody>${ls.map(s=>{const x=sp[s.id],p=x.r/(x.t||1),ac=x.r/(x.cv||1),ur=x.ub/(x.b||1);return`<tr><td>${who(s)}</td><td class="n">${sh(x.t)}</td><td class="n">${sh(x.r)}</td><td style="min-width:140px"><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${Math.min(100,p*100)}%;background:${p>=1?'var(--ok)':p>=.8?'var(--warn)':'var(--bad)'}"></i></div><b class="sm">${pc(p,0)}</b></div></td><td class="n ${ac>=S.up.avg?'up':'dn'}">${sh(ac)}</td><td class="n ${ur>=S.up.rate?'up':'dn'}">${pc(ur,0)}</td><td class="n">${sh(x.u)}</td></tr>`}).join('')}</tbody></table></div><p class="note">Ngưỡng màu tiến độ: dưới 80% đỏ, 80–99% vàng, từ 100% xanh.</p></div>
+ <div class="card" style="margin-top:14px"><h3>KPI upsell</h3><div class="fg" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label class="f">Hóa đơn TB/khách mục tiêu<input id="u_avg" class="money" value="${nf.format(S.up.avg)}" inputmode="decimal"></label><label class="f">Tỷ lệ upsell mục tiêu (%)<input id="u_rate" type="number" min="0" max="100" value="${Math.round(S.up.rate*100)}"></label><label class="f">Nhóm món ưu tiên<input id="u_grp" value="${esc(S.up.grp)}"></label><label class="f">Số lượng/tuần<input id="u_q" type="number" min="0" value="${S.up.grpQty}"></label></div></div>`};
+V.targetAfter=()=>{const svg=$('#fl');if(svg)svg.addEventListener('click',e=>{const g=e.target.closest('.tb');if(!g)return;const G=S.ui.tg;if(G.sel==null){toast('Chọn nhân viên trước');return}if(G.sel)S.assign[G.part][g.dataset.t]=G.sel;else delete S.assign[G.part][g.dataset.t];save();render()});
+ $$('[data-zw]').forEach(r=>r.addEventListener('change',()=>{S.zoneW[r.dataset.zw]=+r.value;save();render()}));
+ [['u_avg',v=>S.up.avg=money(v)],['u_rate',v=>S.up.rate=(+v||0)/100],['u_grp',v=>S.up.grp=v],['u_q',v=>S.up.grpQty=+v||0]].forEach(([id,f])=>$('#'+id).addEventListener('change',e=>{f(e.target.value);save();render()}))};
+
+/* ========== NHẬP DOANH THU ========== */
+V.revenue=()=>{const E=S.ui.re,d=E.d,p=E.p,o=S.rev[d]?.[p],lock=o?.lock;const fs=S.staff.filter(s=>['FOH','BAR','MGT'].includes(s.dept));
+ const miss=[];for(const x of days(7).concat([TODAY]))for(const q of PK)if(!S.rev[x]?.[q]&&!(x===TODAY&&nowM()<PARTS[q][3]+60))miss.push([x,q]);
+ let rows='';for(const z of S.zones){rows+=`<tr class="grp"><td colspan="7"><i class="dot" style="background:${z.c}"></i>${esc(z.n)}</td></tr>`;for(const t of S.tables.filter(t=>t.z===z.id)){const x=o?.t[t.id]||{r:0,cv:0,b:0,ub:0,u:0,s:workerFor(d,p,t.id)};const dis=lock?'disabled':'';
+  rows+=`<tr data-rt="${t.id}"><td><b>${t.id}</b> <span class="mut sm">${t.seats} chỗ</span></td><td><select data-k="s" ${dis} aria-label="Nhân viên bàn ${t.id}">${fs.map(s=>`<option value="${s.id}" ${s.id===x.s?'selected':''}>${esc(s.name)}</option>`).join('')}</select></td><td class="n"><input class="money" data-k="r" value="${x.r?nf.format(x.r):''}" placeholder="0" inputmode="decimal" ${dis} aria-label="Doanh thu ${t.id}"></td><td class="n"><input class="cnt" type="number" min="0" data-k="cv" value="${x.cv||''}" ${dis} aria-label="Khách ${t.id}"></td><td class="n"><input class="cnt" type="number" min="0" data-k="b" value="${x.b||''}" ${dis} aria-label="Hóa đơn ${t.id}"></td><td class="n"><input class="cnt" type="number" min="0" data-k="ub" value="${x.ub||''}" ${dis} aria-label="Hóa đơn có upsell ${t.id}"></td><td class="n"><input class="money" data-k="u" value="${x.u?nf.format(x.u):''}" placeholder="0" inputmode="decimal" ${dis} aria-label="Doanh thu upsell ${t.id}"></td></tr>`}}
+ return `<div class="row" style="margin-bottom:12px"><label class="f">Ngày<input type="date" id="red" value="${d}" max="${TODAY}"></label><div class="seg" style="align-self:flex-end">${PK.map(q=>`<button data-rp="${q}" class="${p===q?'on':''}">${PARTS[q][0]}</button>`).join('')}</div><span class="sp"></span><span class="st ${lock?'ok':o?'wn':'bad'}" style="align-self:flex-end">${lock?'Đã chốt ca':o?'Bản nháp':'Chưa nhập'}</span></div>
+ ${miss.length?`<div class="card" style="margin-bottom:14px"><b class="sm">Ca chưa nhập doanh thu (7 ngày gần nhất):</b> ${miss.map(([x,q])=>`<button class="btn s" data-goto="${x}|${q}">${PARTS[q][0]} ${DOW[pd(x).getDay()]} ${vn(pd(x))}</button>`).join(' ')}</div>`:''}
+ <div class="card"><div class="scroll"><table><thead><tr><th>Bàn</th><th>Nhân viên phụ trách</th><th class="n">Doanh thu</th><th class="n">Khách</th><th class="n">Hóa đơn</th><th class="n">HĐ có upsell</th><th class="n">DT nhóm ${esc(S.up.grp)}/upsell</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="g g3" style="margin-top:14px;align-items:end"><div><span class="sm mut">Tổng doanh thu các bàn</span><br><b style="font-size:22px" id="rsum">0 ₫</b></div><label class="f">Tổng két theo báo cáo thu ngân<input id="till" class="money" style="width:100%" value="${o?.till?nf.format(o.till):''}" inputmode="decimal" ${lock?'disabled':''}></label><div><span class="sm mut">Chênh lệch</span><br><b style="font-size:22px" id="rdiff">–</b></div></div>
+ <div class="row" style="margin-top:14px"><span class="sm mut">Gõ nhanh: “1,25tr” = 1.250.000 ₫, “850k” = 850.000 ₫. Tự lưu khi nhập. Enter để sang ô kế tiếp.</span><span class="sp"></span>${lock?'<button class="btn" id="unlock">Mở lại ca (quản lý)</button>':'<button class="btn p" id="lockb">Chốt ca</button>'}</div></div>`};
+V.revenueAfter=()=>{const E=S.ui.re;const upd=()=>{const o=S.rev[E.d]?.[E.p];const s=o?Object.values(o.t).reduce((a,x)=>a+x.r,0):0;$('#rsum').textContent=vnd(s);const till=o?.till||0;const df=$('#rdiff');if(!till){df.textContent='Chưa nhập tổng két';df.className='mut'}else{const x=s-till;df.textContent=(x>0?'+':'')+vnd(x);df.className=Math.abs(x)<1000?'up':'dn'}};upd();
+ const ensure=()=>{S.rev[E.d]=S.rev[E.d]||{};if(!S.rev[E.d][E.p]){const t={};S.tables.forEach(tb=>t[tb.id]={r:0,cv:0,b:0,ub:0,u:0,s:workerFor(E.d,E.p,tb.id)});S.rev[E.d][E.p]={t,till:0,lock:false}}return S.rev[E.d][E.p]};
+ $$('tr[data-rt] [data-k]').forEach(inp=>{inp.addEventListener('change',()=>{const o=ensure(),id=inp.closest('tr').dataset.rt,k=inp.dataset.k;const x=o.t[id];if(k==='s')x.s=inp.value;else if(k==='r'||k==='u'){x[k]=money(inp.value);inp.value=x[k]?nf.format(x[k]):''}else x[k]=Math.max(0,parseInt(inp.value)||0);if(x.r>0&&dayT(E.d)>0&&x.r>tblT(E.d,id)*PARTS[E.p][1]*4)toast(`Bàn ${id}: doanh thu cao bất thường, kiểm tra lại`);save();upd();$('.top .st')});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const all=$$('tr[data-rt] input:not([disabled])');const i=all.indexOf(inp);const step=5;(all[i+step]||all[i+1])?.focus()}})});
+ const till=$('#till');if(till)till.addEventListener('change',()=>{const o=ensure();o.till=money(till.value);till.value=o.till?nf.format(o.till):'';save();upd()})};
+
+/* ========== GIỜ CÔNG & LƯƠNG ========== */
+let imp=null;
+V.payroll=()=>{const per=S.ui.pay;const D=per==='month'?(()=>{const o=[];for(let d=new Date(T0.getFullYear(),T0.getMonth(),1);d<T0;d=add(d,1))o.push(ds(d));return o.length?o:days(1)})():days(7);
+ const rows=S.staff.map(s=>{let ph=0,ah=0,ot=0,pc_=0,ac=0,late=0,abs=0;for(const d of D){const k=ros(d,s.id),p=tH(k),a=actH(d,s.id);ph+=p;ah+=a;ot+=Math.max(0,a-8);pc_+=wage(s,p);ac+=wage(s,a);const at=S.att[d]?.[s.id];if(k&&!at)abs++;if(k&&at&&tm(at.i)>tm(tp(k)?.s)+10)late++}return{s,ph,ah,ot,pc_,ac,late,abs}});
+ const T=rows.reduce((a,r)=>({ph:a.ph+r.ph,ah:a.ah+r.ah,ot:a.ot+r.ot,pc_:a.pc_+r.pc_,ac:a.ac+r.ac,late:a.late+r.late,abs:a.abs+r.abs}),{ph:0,ah:0,ot:0,pc_:0,ac:0,late:0,abs:0});const bud=D.reduce((a,d)=>a+dayT(d),0)*S.outlet.lt;
+ return `<div class="row" style="margin-bottom:12px"><div class="seg"><button data-pay="month" class="${per==='month'?'on':''}">Tháng này đến hôm qua</button><button data-pay="7" class="${per==='7'?'on':''}">7 ngày qua</button></div><span class="sp"></span><button class="btn p" id="impb">Import giờ công từ máy chấm công</button></div>
+ <div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>Quỹ lương kế hoạch</span><b>${sh(T.pc_)}</b><span>theo roster</span></div><div class="kpi"><span>Quỹ lương thực tế</span><b>${sh(T.ac)}</b><span>theo giờ công import</span></div><div class="kpi"><span>Ngân sách</span><b>${sh(bud)}</b><span class="${T.ac<=bud?'up':'dn'}">${T.ac<=bud?'Còn '+sh(bud-T.ac):'Vượt '+sh(T.ac-bud)}</span></div><div class="kpi"><span>Giờ công thực tế</span><b>${num(T.ah,0)} giờ</b><span>kế hoạch ${num(T.ph,0)} giờ</span></div><div class="kpi"><span>Giờ OT</span><b>${num(T.ot,1)} giờ</b><span>hệ số 1,5</span></div><div class="kpi"><span>Đi trễ / vắng</span><b>${T.late} / ${T.abs}</b><span>lượt</span></div></div>
+ <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th>Loại · mức lương</th><th class="n">Giờ KH</th><th class="n">Giờ TT</th><th class="n">OT</th><th class="n">Trễ/vắng</th><th class="n">Lương KH</th><th class="n">Lương TT</th></tr></thead><tbody>${rows.filter(r=>r.ph||r.ah).map(r=>`<tr><td>${who(r.s)}</td><td>${r.s.type==='PT'?`Part-time · ${vnd(r.s.rate)}/giờ`:`Full-time · ${vnd(r.s.rate)}/ngày`}</td><td class="n">${num(r.ph,1)}</td><td class="n">${num(r.ah,1)}</td><td class="n">${r.ot?num(r.ot,1):''}</td><td class="n">${r.late||r.abs?`<span class="st wn">${r.late} / ${r.abs}</span>`:''}</td><td class="n">${vnd(r.pc_)}</td><td class="n"><b>${vnd(r.ac)}</b></td></tr>`).join('')}</tbody><tfoot><tr class="ft"><td>Tổng</td><td></td><td class="n">${num(T.ph,0)}</td><td class="n">${num(T.ah,0)}</td><td class="n">${num(T.ot,1)}</td><td class="n">${T.late} / ${T.abs}</td><td class="n">${vnd(T.pc_)}</td><td class="n">${vnd(T.ac)}</td></tr></tfoot></table></div>
+ <p class="note">Part-time: giờ thường × lương giờ + giờ OT × lương giờ × 1,5. Full-time: ngày công × lương ngày + giờ OT × (lương ngày ÷ ${8} giờ) × 1,5. OT tính phần vượt 8 giờ/ngày.</p></div>`};
+V.payrollAfter=()=>{$('#impb').onclick=impDlg};
+function sampleCsv(){const d=ds(add(T0,-1));const L=['ma_cham_cong,ngay,gio_vao,gio_ra'];S.staff.forEach(s=>{const t=tp(ros(d,s.id));if(t)L.push(`${s.cc},${vnf(pd(d))},${hm(tm(t.s)+Math.round(R()*8))},${hm(Math.min(1439,tm(t.e)+Math.round(R()*12)))}`)});L.push(`CC9999,${vnf(pd(d))},09:00,15:00`);L.push(`${S.staff[2].cc},${vnf(pd(d))},17:02,`);return L.join('\n')}
+function impDlg(){openDlg(`<div class="in"><h3>Import giờ công</h3><p class="sm mut">Dán nội dung file CSV xuất từ hệ thống chấm công, hoặc chọn file. Cột cần có: mã chấm công, ngày, giờ vào, giờ ra.</p><input type="file" id="impf" accept=".csv,.txt" style="width:100%"><textarea id="impt" rows="7" style="width:100%;margin-top:8px;font-size:13px" placeholder="ma_cham_cong,ngay,gio_vao,gio_ra"></textarea><div class="row" style="margin-top:8px"><button class="btn s" id="imps">Dùng file mẫu</button><button class="btn s" id="impc">Chép file mẫu</button><span class="sp"></span><button class="btn s p" id="impk">Kiểm tra</button></div><div id="impv"></div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-close>Đóng</button></div></div>`);
+ $('#impf').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('#impt').value=t})};$('#imps').onclick=()=>{$('#impt').value=sampleCsv()};$('#impc').onclick=()=>{navigator.clipboard?.writeText(sampleCsv()).then(()=>toast('Đã chép file mẫu'),()=>toast('Trình duyệt không cho chép'))};
+ $('#impk').onclick=()=>{const lines=$('#impt').value.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2){$('#impv').innerHTML='<p class="dn">Chưa có dữ liệu.</p>';return}const hd=lines[0].split(/[,;\t]/).map(x=>x.trim().toLowerCase());const fi=(re,def)=>{const i=hd.findIndex(h=>re.test(h));return i<0?def:i};const ix={c:fi(/m[aã]|code|id/,0),d:fi(/ng[aà]y|date/,1),i:fi(/v[aà]o|in/,2),o:fi(/ra|out/,3)};
+  imp=lines.slice(1).map((l,n)=>{const c=l.split(/[,;\t]/).map(x=>x.trim());const st=S.staff.find(s=>s.cc===c[ix.c]);const dm=(c[ix.d]||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const d=dm?`${dm[3]}-${pad(dm[2])}-${pad(dm[1])}`:/^\d{4}-\d{2}-\d{2}$/.test(c[ix.d]||'')?c[ix.d]:'';const okT=v=>/^\d{1,2}:\d{2}$/.test(v||'');let err='';if(!st)err='Mã chấm công không có trong hồ sơ';else if(!d)err='Ngày sai định dạng';else if(!okT(c[ix.i]))err='Thiếu giờ vào';else if(!okT(c[ix.o]))err='Thiếu giờ ra';let flag='';if(!err){const k=ros(d,st.id);if(!k)flag='Làm ngoài ca';else if(tm(c[ix.i])>tm(tp(k)?.s)+10)flag='Đi trễ'}return{n:n+2,c,st,d,i:c[ix.i],o:c[ix.o],err,flag}});
+  const ok=imp.filter(x=>!x.err).length;$('#impv').innerHTML=`<p class="sm" style="margin-top:12px">Cột được nhận diện: mã = cột ${ix.c+1}, ngày = cột ${ix.d+1}, giờ vào = cột ${ix.i+1}, giờ ra = cột ${ix.o+1}. <b class="up">${ok} dòng hợp lệ</b>, <b class="dn">${imp.length-ok} dòng lỗi</b>.</p><div class="scroll" style="max-height:220px;overflow:auto"><table><thead><tr><th>Dòng</th><th>Nhân viên</th><th>Ngày</th><th>Vào–Ra</th><th>Trạng thái</th></tr></thead><tbody>${imp.map(x=>`<tr><td>${x.n}</td><td>${esc(x.st?.name||x.c[ix.c])}</td><td>${esc(x.d)}</td><td>${esc(x.i)}–${esc(x.o)}</td><td>${x.err?`<span class="st bad">${x.err}</span>`:x.flag?`<span class="st wn">${x.flag}</span>`:'<span class="st ok">OK</span>'}</td></tr>`).join('')}</tbody></table></div><button class="btn p" id="impgo" style="margin-top:10px" ${ok?'':'disabled'}>Xác nhận import ${ok} dòng hợp lệ</button>`;
+  $('#impgo').onclick=()=>{imp.filter(x=>!x.err).forEach(x=>{S.att[x.d]=S.att[x.d]||{};S.att[x.d][x.st.id]={i:x.i.padStart(5,'0'),o:x.o.padStart(5,'0')}});save();closeDlg();render();toast(`Đã import ${ok} dòng giờ công`)}}}
+
+/* ========== NHÂN SỰ ========== */
+V.staff=()=>{const F=S.ui.sf,D=days(30),sp=staffPerf(D);const q=F.q.toLowerCase();const L=S.staff.filter(s=>(!q||s.name.toLowerCase().includes(q)||s.id.toLowerCase().includes(q))&&(!F.d||s.dept===F.d)&&(!F.t||s.type===F.t)&&(!F.st||s.status===F.st));
+ const ten=s=>{const a=pd(s.start);let m=(T0.getFullYear()-a.getFullYear())*12+T0.getMonth()-a.getMonth();return m>=12?`${Math.floor(m/12)} năm ${m%12} tháng`:`${m} tháng`};
+ return `<div class="row" style="margin-bottom:12px"><input id="sq" placeholder="Tìm theo tên hoặc mã" value="${esc(F.q)}" style="flex:1;min-width:180px" aria-label="Tìm nhân viên"><select id="sfd" aria-label="Bộ phận"><option value="">Các bộ phận</option>${Object.entries(DEPT).map(([k,v])=>`<option value="${k}" ${F.d===k?'selected':''}>${v[0]}</option>`).join('')}</select><select id="sft" aria-label="Loại hợp đồng"><option value="">PT & FT</option><option value="PT" ${F.t==='PT'?'selected':''}>Part-time</option><option value="FT" ${F.t==='FT'?'selected':''}>Full-time</option></select><select id="sfs" aria-label="Trạng thái"><option value="">Mọi trạng thái</option>${['Đang làm','Tạm nghỉ','Đã nghỉ việc'].map(x=>`<option ${F.st===x?'selected':''}>${x}</option>`).join('')}</select><button class="btn p" id="newst">Thêm nhân viên</button></div>
+ <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Nhân viên</th><th>Bộ phận</th><th>Giới tính</th><th>Ngày nhận việc</th><th class="n">Mức lương</th><th class="n">Giờ 30 ngày</th><th class="n">DT tạo ra</th><th class="n">% target</th><th>Trạng thái</th></tr></thead><tbody>${L.map(s=>{const x=sp[s.id],p=x.t?x.r/x.t:null;return`<tr data-st="${s.id}" style="cursor:pointer"><td>${who(s)}</td><td><i class="dot" style="background:${DEPT[s.dept][1]}"></i>${DEPT[s.dept][0]}</td><td>${esc(s.g)}</td><td>${vnf(pd(s.start))}<br><small class="mut">${ten(s)}</small></td><td class="n">${vnd(s.rate)}<br><small class="mut">/${s.type==='PT'?'giờ':'ngày'}</small></td><td class="n">${num(x.h,0)}</td><td class="n">${x.r?sh(x.r):'–'}</td><td class="n">${p!=null&&['FOH','BAR'].includes(s.dept)?`<span class="st ${stat(p,1,.85)}">${pc(p,0)}</span>`:'–'}</td><td><span class="st ${s.status==='Đang làm'?'ok':'wn'}">${esc(s.status)}</span></td></tr>`}).join('')}</tbody></table></div><p class="note">${L.length}/${S.staff.length} nhân viên. Bấm vào một dòng để sửa.</p></div>`};
+V.staffAfter=()=>{const F=S.ui.sf;$('#sq').addEventListener('input',e=>{F.q=e.target.value;clearTimeout(V._q);V._q=setTimeout(()=>{render();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},250)});[['sfd','d'],['sft','t'],['sfs','st']].forEach(([id,k])=>$('#'+id).onchange=e=>{F[k]=e.target.value;save(false);render()});$('#newst').onclick=()=>staffDlg(null);$$('tr[data-st]').forEach(r=>r.onclick=()=>staffDlg(r.dataset.st))};
+function staffDlg(id){const s=id?sb(id):{id:'NV'+pad(S.staff.length+1),cc:'CC'+(1001+S.staff.length),name:'',g:'Nữ',level:'Server',dept:'FOH',type:'PT',rate:26000,std:8,maxH:40,start:TODAY,skills:[],phone:'',status:'Đang làm',up:1,c:PAL[S.staff.length%PAL.length]};
+ openDlg(`<form id="sfm"><h3>${id?'Sửa hồ sơ':'Thêm nhân viên'} <small class="mut">${s.id}</small></h3><div class="fg"><label class="f" style="grid-column:1/-1">Họ và tên<input id="f_name" required minlength="2" maxlength="60" value="${esc(s.name)}"></label><label class="f">Giới tính<select id="f_g">${['Nam','Nữ','Khác'].map(x=>`<option ${s.g===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f">Ngày nhận việc<input id="f_start" type="date" required value="${s.start}"></label><label class="f">Số điện thoại<input id="f_phone" inputmode="tel" pattern="0\\d{9}" placeholder="10 số" value="${esc(s.phone)}"></label><label class="f">Mã chấm công<input id="f_cc" value="${esc(s.cc)}"></label><label class="f">Bộ phận<select id="f_dept">${Object.entries(DEPT).map(([k,v])=>`<option value="${k}" ${s.dept===k?'selected':''}>${v[0]}</option>`).join('')}</select></label><label class="f">Chức danh<select id="f_level">${[...new Set(S.levels.concat([s.level]))].map(x=>`<option ${s.level===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label class="f">Loại hợp đồng<select id="f_type"><option value="PT" ${s.type==='PT'?'selected':''}>Part-time</option><option value="FT" ${s.type==='FT'?'selected':''}>Full-time</option></select></label><label class="f"><span id="f_rl">${s.type==='PT'?'Lương theo giờ (₫)':'Lương theo ngày (₫)'}</span><input id="f_rate" inputmode="decimal" required value="${nf.format(s.rate)}"></label><label class="f">Giờ tối đa/tuần<input id="f_max" type="number" min="1" max="72" value="${s.maxH}"></label><label class="f">Trạng thái<select id="f_status">${['Đang làm','Tạm nghỉ','Đã nghỉ việc'].map(x=>`<option ${s.status===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f" style="grid-column:1/-1">Kỹ năng (cách nhau bởi dấu phẩy)<input id="f_sk" value="${esc(s.skills.join(', '))}" placeholder="Barista, Wine, Thu ngân, Mở/đóng ca"></label></div><p id="f_err" class="dn sm"></p><div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn" data-close>Hủy</button><button class="btn p">Lưu</button></div></form>`);
+ $('#f_type').onchange=e=>{$('#f_rl').textContent=e.target.value==='PT'?'Lương theo giờ (₫)':'Lương theo ngày (₫)'};
+ $('#sfm').onsubmit=e=>{e.preventDefault();const v=k=>$('#f_'+k).value.trim();const ph=v('phone');if(ph&&!/^0\d{9}$/.test(ph)){$('#f_err').textContent='Số điện thoại cần đủ 10 số, bắt đầu bằng 0.';return}const rate=money(v('rate'));if(!rate){$('#f_err').textContent='Nhập mức lương.';return}
+  Object.assign(s,{name:v('name'),g:v('g'),start:v('start'),phone:ph,cc:v('cc'),dept:v('dept'),level:v('level'),type:v('type'),rate,maxH:+v('max')||40,status:v('status'),skills:v('sk').split(',').map(x=>x.trim()).filter(Boolean)});if(!id)S.staff.push(s);save();closeDlg();render();toast('Đã lưu hồ sơ '+s.name)}}
+
+/* ========== THIẾT LẬP OUTLET ========== */
+const ORD=[1,2,3,4,5,6,0];
+V.outlet=()=>{const O=S.outlet,m=mon(T0);const wsum=ORD.reduce((a,i)=>a+wD(i),0);const wt=Array.from({length:7},(_,i)=>dayT(ds(add(m,i))));
+ const used={};for(let i=-7;i<28;i++){const r=S.roster[ds(add(T0,i))]||{};for(const k of Object.values(r))used[k]=(used[k]||0)+1}
+ return `<div class="g g2"><div class="card"><h3>Thông tin outlet</h3><div class="fg"><label class="f" style="grid-column:1/-1">Tên outlet<input id="o_name" value="${esc(O.name)}"></label><label class="f">Loại hình<input id="o_type" value="${esc(O.type)}"></label><label class="f">Địa chỉ<input id="o_addr" value="${esc(O.addr)}"></label><label class="f">Chuẩn bị trước giờ mở (phút)<input id="o_prep" type="number" min="0" max="180" value="${O.prep}"></label><label class="f">Dọn dẹp sau giờ đóng (phút)<input id="o_clean" type="number" min="0" max="180" value="${O.clean}"></label></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn p" id="sv_info">Lưu thông tin</button></div>
+ <h3 style="margin-top:18px">Khung giờ hoạt động theo thứ</h3><div class="scroll"><table><thead><tr><th>Thứ</th><th>Mở cửa</th><th>Giờ mở</th><th>Giờ đóng</th></tr></thead><tbody>${ORD.map(i=>{const h=O.hours[i];return`<tr><td><b>${DOWL[i]}</b></td><td><label class="row" style="gap:6px;flex-wrap:nowrap"><input type="checkbox" id="oh_on${i}" ${h.off?'':'checked'} style="min-height:auto;width:20px;height:20px">Mở</label></td><td><input type="time" id="oh_o${i}" value="${h.o}"></td><td><input type="time" id="oh_c${i}" value="${h.c==='24:00'?'00:00':h.c}"></td></tr>`}).join('')}</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn s" id="oh_all">Áp dụng giờ Thứ hai cho cả tuần</button><span class="sp"></span><button class="btn p" id="sv_hours">Lưu giờ hoạt động</button></div><p class="note">Bỏ chọn “Mở” cho ngày nghỉ. Giờ đóng nhỏ hơn giờ mở được hiểu là qua đêm (VD 18:00–02:00). Heatmap, roster và target tự cập nhật theo khung giờ này.</p></div>
+ <div class="card"><h3>Target doanh thu</h3><label class="f">Target tháng (₫)<input id="o_target" inputmode="decimal" value="${nf.format(O.target)}"></label><p class="sm" style="margin:10px 0 4px"><b>Trọng số theo thứ</b> <span class="${wsum===100?'up':'wn'}">tổng ${wsum}% (ngày nghỉ = 0)</span></p><div class="scroll"><table><thead><tr><th>Thứ</th><th class="n">Trọng số %</th><th class="n">Target tuần này</th></tr></thead><tbody>${ORD.map(i=>`<tr><td>${DOWL[i]} ${vn(add(m,(i+6)%7))}</td><td class="n"><input type="number" min="0" max="60" id="ow${i}" value="${O.w[i]}" class="cnt" ${O.hours[i].off?'disabled':''}></td><td class="n">${sh(wt[(i+6)%7])}</td></tr>`).join('')}</tbody><tfoot><tr class="ft"><td>Tuần này</td><td class="n">${wsum}%</td><td class="n">${sh(wt.reduce((a,b)=>a+b,0))}</td></tr></tfoot></table></div>
+ <h3 style="margin-top:18px">Ngưỡng kiểm soát P&amp;L</h3><div class="fg"><label class="f">Labor cost % mục tiêu<input id="o_lt" type="number" min="5" max="60" step=".5" value="${+(O.lt*100).toFixed(1)}"></label><label class="f">SPLH mục tiêu (₫/giờ)<input id="o_splh" inputmode="decimal" value="${nf.format(O.splh)}"></label><label class="f">Tỷ lệ phục vụ (khách/server)<input id="o_ratio" type="number" min="5" max="60" value="${O.ratio}"></label></div><div class="row" style="margin-top:10px"><span class="sp"></span><button class="btn p" id="sv_tgt">Lưu target & ngưỡng</button></div><p class="note">Target ngày = target tháng × trọng số của thứ ÷ tổng trọng số các ngày mở cửa trong tháng, nên tổng các ngày luôn khớp target tháng.</p></div></div>
+ <div class="card" style="margin-top:14px"><div class="row"><h3 style="margin:0">Mẫu ca làm việc</h3><span class="mut sm">${S.tpl.length} ca · thêm bớt tùy theo vận hành của outlet</span><span class="sp"></span><button class="btn s" id="addtpl">+ Thêm ca</button><button class="btn s p" id="sv_tpl">Lưu mẫu ca</button></div><div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Màu</th><th>Mã</th><th>Tên ca</th><th>Bắt đầu</th><th>Kết thúc</th><th class="n">Nghỉ (phút)</th><th class="n">Giờ công</th><th class="n">Đang dùng</th><th></th></tr></thead><tbody>${S.tpl.map((t,i)=>`<tr><td><input type="color" id="tc${i}" value="${t.c||'#123f35'}" style="width:44px;padding:2px" aria-label="Màu ca"></td><td><input id="tk${i}" value="${esc(t.k)}" maxlength="4" style="width:70px;text-transform:uppercase" aria-label="Mã ca"></td><td><input id="tn${i}" value="${esc(t.n)}" aria-label="Tên ca"></td><td><input type="time" id="ts${i}" value="${t.s}" aria-label="Bắt đầu"></td><td><input type="time" id="te${i}" value="${hm(tm(t.e))}" aria-label="Kết thúc"></td><td class="n"><input type="number" class="cnt" min="0" max="240" id="tb${i}" value="${t.b}" aria-label="Nghỉ"></td><td class="n">${num(tH(t.k),1)}</td><td class="n">${used[t.k]||0} lượt</td><td><button class="btn s" data-deltpl="${i}" style="color:var(--bad)">Xóa</button></td></tr>`).join('')}</tbody></table></div><p class="note">Kết thúc 00:00 là nửa đêm; giờ kết thúc nhỏ hơn giờ bắt đầu là ca qua đêm. Xóa một ca sẽ gỡ ca đó khỏi roster từ hôm nay trở đi. Đổi mã ca thì roster được cập nhật theo.</p></div>
+ <div class="card" style="margin-top:14px"><h3>Chức danh</h3><div class="row">${S.levels.map((l,i)=>`<span class="st" style="font-size:13px;padding:4px 4px 4px 10px">${esc(l)}<button class="btn s" data-dellv="${i}" aria-label="Xóa ${esc(l)}" style="min-height:26px;padding:0 8px;border:0;background:none">×</button></span>`).join('')}</div><div class="row" style="margin-top:10px"><input id="lv_new" placeholder="Thêm chức danh, VD: Sommelier" style="flex:1;min-width:200px"><button class="btn s p" id="addlv">Thêm chức danh</button></div></div>
+ <div class="card" style="margin-top:14px"><div class="row"><div><b>Dữ liệu mẫu</b><br><span class="sm mut">Dữ liệu chỉ lưu trên trình duyệt này. Khôi phục để quay lại bộ dữ liệu mẫu ban đầu.</span></div><span class="sp"></span><button class="btn" id="reset" style="color:var(--bad)">Khôi phục dữ liệu mẫu</button></div></div>`};
+function readTpl(){return S.tpl.map((t,i)=>{let e=$('#te'+i).value;const s_=$('#ts'+i).value;if(e==='00:00')e='24:00';else if(s_&&e&&tm(e)<=tm(s_)){const x=tm(e)+1440;e=pad(Math.floor(x/60))+':'+pad(x%60)}return{orig:t.k,k:$('#tk'+i).value.trim().toUpperCase(),n:$('#tn'+i).value.trim(),s:s_,e,b:Math.max(0,+$('#tb'+i).value||0),c:$('#tc'+i).value}})}
+function applyTpl(rows){const map={};rows.forEach(r=>{if(r.orig&&r.orig!==r.k)map[r.orig]=r.k});if(Object.keys(map).length)for(const d in S.roster)for(const sid in S.roster[d]){const k=S.roster[d][sid];if(map[k])S.roster[d][sid]=map[k]}S.tpl=rows.map(r=>({k:r.k,n:r.n,s:r.s,e:r.e,b:r.b,c:r.c}))}
+V.outletAfter=()=>{const O=S.outlet,v=id=>$('#'+id).value;
+ $('#sv_info').onclick=()=>{O.name=v('o_name').trim()||O.name;O.type=v('o_type');O.addr=v('o_addr');O.prep=Math.max(0,+v('o_prep')||0);O.clean=Math.max(0,+v('o_clean')||0);save();render();toast('Đã lưu thông tin outlet')};
+ $('#oh_all').onclick=()=>{ORD.forEach(i=>{$('#oh_o'+i).value=v('oh_o1');$('#oh_c'+i).value=v('oh_c1');$('#oh_on'+i).checked=$('#oh_on1').checked});toast('Đã chép giờ Thứ hai, bấm Lưu để áp dụng')};
+ $('#sv_hours').onclick=()=>{for(const i of ORD){const on=$('#oh_on'+i).checked,o=v('oh_o'+i),c=v('oh_c'+i);if(on&&(!o||!c||o===c)){toast(`${DOWL[i]}: giờ mở và giờ đóng chưa hợp lệ`);return}}ORD.forEach(i=>{const c=v('oh_c'+i);O.hours[i]={o:v('oh_o'+i)||'10:00',c:c==='00:00'?'24:00':c||'22:00',off:!$('#oh_on'+i).checked}});save();render();toast('Đã lưu giờ hoạt động')};
+ $('#sv_tgt').onclick=()=>{O.target=money(v('o_target'))||O.target;ORD.forEach(i=>{const e=$('#ow'+i);if(!e.disabled)O.w[i]=Math.max(0,+e.value||0)});O.lt=(+v('o_lt')||18)/100;O.splh=money(v('o_splh'))||O.splh;O.ratio=+v('o_ratio')||20;save();render();toast('Đã lưu target và ngưỡng')};
+ $('#sv_tpl').onclick=()=>{const rows=readTpl();const ks=rows.map(r=>r.k);if(rows.some(r=>!r.k||!r.s||!r.e||!r.n)){toast('Mỗi ca cần có mã, tên, giờ bắt đầu và kết thúc');return}if(new Set(ks).size!==ks.length){toast('Mã ca bị trùng');return}applyTpl(rows);save();render();toast('Đã lưu mẫu ca')};
+ $('#addtpl').onclick=()=>{applyTpl(readTpl());let n=S.tpl.length+1;while(S.tpl.some(t=>t.k==='C'+n))n++;S.tpl.push({k:'C'+n,n:'Ca mới',s:'08:00',e:'12:00',b:0,c:PAL[S.tpl.length%PAL.length]});save();render();setTimeout(()=>$('#tn'+(S.tpl.length-1))?.focus(),0)};
+ $$('[data-deltpl]').forEach(b=>b.onclick=()=>{applyTpl(readTpl());const i=+b.dataset.deltpl,k=S.tpl[i].k;if(S.tpl.length<=1){toast('Cần giữ ít nhất 1 ca');return}let n=0;for(const d in S.roster)if(d>=TODAY)for(const sid in S.roster[d])if(S.roster[d][sid]===k){delete S.roster[d][sid];n++}S.tpl.splice(i,1);save();render();toast(`Đã xóa ca ${k}${n?`, gỡ ${n} lượt khỏi roster từ hôm nay`:''}`)});
+ $('#addlv').onclick=()=>{const x=v('lv_new').trim();if(!x)return;if(S.levels.includes(x)){toast('Chức danh đã có');return}S.levels.push(x);save();render();toast('Đã thêm chức danh '+x)};
+ $$('[data-dellv]').forEach(b=>b.onclick=()=>{const l=S.levels[+b.dataset.dellv];const n=S.staff.filter(s=>s.level===l).length;if(n){toast(`Còn ${n} nhân viên mang chức danh ${l}, đổi chức danh trước khi xóa`);return}S.levels.splice(+b.dataset.dellv,1);save();render()});
+ $('#reset').onclick=()=>openDlg(`<div class="in"><h3>Khôi phục dữ liệu mẫu?</h3><p>Mọi thay đổi roster, doanh thu, nhân sự bạn đã nhập trên trình duyệt này sẽ mất.</p><div class="row"><span class="sp"></span><button class="btn" data-close>Hủy</button><button class="btn p" id="rsok">Khôi phục</button></div></div>`,()=>{$('#rsok').onclick=()=>{seed();save(false);closeDlg();location.hash='dashboard';render();toast('Đã khôi phục dữ liệu mẫu')}})};
+
+/* ========== GÓC NHÂN VIÊN ========== */
+V.me=()=>{const s=sb(S.ui.me)||S.staff[0],m=mon(T0);const k=ros(TODAY,s.id),t=tp(k);let tT=0,tR=0;for(const p of PK){if(onPart(TODAY,s.id,p))S.tables.forEach(tb=>{if(workerFor(TODAY,p,tb.id)===s.id)tT+=tblT(TODAY,tb.id)*PARTS[p][1]});const o=S.rev[TODAY]?.[p];if(o)for(const id in o.t)if(o.t[id].s===s.id)tR+=o.t[id].r}
+ const f=new Date(T0.getFullYear(),T0.getMonth(),1),eom=new Date(T0.getFullYear(),T0.getMonth()+1,0);let earn=0,planR=0,mr=0,mt=0;for(let d=new Date(f);d<=eom;d=add(d,1)){const x=ds(d);if(x<TODAY)earn+=wage(s,actH(x,s.id));else planR+=wage(s,tH(ros(x,s.id)))}
+ const sp=staffPerf((()=>{const o=[];for(let d=new Date(f);d<T0;d=add(d,1))o.push(ds(d));return o})())[s.id];const bonus=Math.max(0,sp.r-sp.t)*.02;
+ const wh=Array.from({length:7},(_,i)=>{const d=ds(add(m,i));return{d,k:ros(d,s.id)}});const ph=wh.reduce((a,x)=>a+tH(x.k),0);
+ return `<div class="row" style="margin-bottom:14px"><label class="f">Xem như nhân viên<select id="mesel">${S.staff.map(x=>`<option value="${x.id}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><p class="sm mut" style="flex:1;min-width:200px">Màn hình nhân viên tối ưu cho điện thoại: xem lịch, giờ công, target và thu nhập ước tính, gửi yêu cầu nghỉ hoặc đổi ca.</p></div>
+ <div class="phone"><div class="who" style="margin-bottom:14px">${avatar(s)}<div><b>Xin chào, ${esc(s.name.split(' ').slice(-1)[0])}</b><br><small>${esc(s.level)} · ${DEPT[s.dept][0]}</small></div></div>
+ <div style="background:var(--prid);color:#fff;border-radius:14px;padding:14px"><span class="sm" style="opacity:.8">Hôm nay, ${DOWL[T0.getDay()]} ${vn(T0)}</span><br><b style="font-size:22px">${t?`${esc(t.n)} ${t.s}–${t.e}`:'Ngày nghỉ'}</b>${tT?`<div style="margin-top:10px" class="sm">Target hôm nay ${sh(tT)} · đã đạt ${sh(tR)}</div><div class="bar" style="background:#ffffff33;margin-top:6px"><i style="width:${Math.min(100,tR/tT*100)}%;background:var(--acc)"></i></div>`:''}</div>
+ <div class="g g2" style="margin-top:12px"><div class="card" style="padding:12px"><span class="sm mut">Giờ công tuần này</span><br><b style="font-size:20px">${num(ph,1)} giờ</b><br><small class="mut">tối đa ${s.maxH} giờ</small></div><div class="card" style="padding:12px"><span class="sm mut">Thu nhập ước tính tháng ${T0.getMonth()+1}</span><br><b style="font-size:20px">${sh(earn+planR+bonus)}</b><br><small class="mut">gồm thưởng ${sh(bonus)}</small></div></div>
+ ${['FOH','BAR'].includes(s.dept)?`<div class="card" style="padding:12px;margin-top:12px"><span class="sm mut">Tháng này: doanh thu ${sh(sp.r)} / target ${sh(sp.t)}</span><div class="bar" style="margin:6px 0"><i style="width:${Math.min(100,sp.r/(sp.t||1)*100)}%"></i></div><span class="sm">HĐ TB/khách <b>${sh(sp.r/(sp.cv||1))}</b> · Upsell <b>${pc(sp.ub/(sp.b||1),0)}</b> · Thưởng 2% phần vượt target</span></div>`:''}
+ <h3 style="margin:16px 0 8px;font-size:15px">Lịch tuần này</h3>${wh.map(x=>{const tt=tp(x.k);return`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line);${x.d===TODAY?'font-weight:700':''}"><span style="width:76px">${DOW[pd(x.d).getDay()]} ${vn(pd(x.d))}</span><span class="sp">${tt?`<span class="chip" style="--c:${DEPT[s.dept][1]};cursor:default">${tt.k}<small>${tt.s}–${tt.e}</small></span>`:'<span class="mut">Nghỉ</span>'}</span></div>`}).join('')}
+ <div class="row" style="margin-top:14px"><button class="btn p" id="rqn" style="flex:1">Xin nghỉ</button><button class="btn" id="rqs" style="flex:1">Xin đổi ca</button></div>
+ ${S.req.filter(r=>r.sid===s.id).map(r=>`<p class="sm">${esc(r.type)} ${vn(pd(r.d))}: <span class="st ${r.st==='duyệt'?'ok':r.st==='từ chối'?'bad':'wn'}">${r.st==='chờ'?'Chờ duyệt':r.st==='duyệt'?'Đã duyệt':'Từ chối'}</span></p>`).join('')}</div>`};
+V.meAfter=()=>{$('#mesel').onchange=e=>{S.ui.me=e.target.value;save(false);render()};const rq=type=>{const s=sb(S.ui.me);const opts=Array.from({length:14},(_,i)=>ds(add(T0,i+1))).filter(d=>type==='Xin nghỉ'||ros(d,s.id));openDlg(`<form id="rqf" class="in"><h3>${type}</h3><label class="f">Ngày<select id="rq_d">${opts.map(d=>`<option value="${d}">${DOWL[pd(d).getDay()]} ${vnf(pd(d))}${ros(d,s.id)?' · ca '+ros(d,s.id):''}</option>`).join('')}</select></label><label class="f" style="margin-top:10px">Lý do<input id="rq_w" required placeholder="VD: việc gia đình"></label><div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn" data-close>Hủy</button><button class="btn p">Gửi yêu cầu</button></div></form>`);$('#rqf').onsubmit=e=>{e.preventDefault();S.req.push({id:Date.now(),sid:s.id,d:$('#rq_d').value,type,why:$('#rq_w').value.trim(),st:'chờ'});save();closeDlg();render();toast('Đã gửi yêu cầu cho quản lý')}};$('#rqn').onclick=()=>rq('Xin nghỉ');$('#rqs').onclick=()=>rq('Xin đổi ca')};
+
+/* ========== dialog & sự kiện chung ========== */
+function openDlg(h,after){$('#dlgc').innerHTML=h;const d=$('#dlg');if(!d.open)d.showModal();after&&after()}
+function closeDlg(){const d=$('#dlg');if(d.open)d.close()}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-close]'))closeDlg()});
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-cd],td.cl,.tl span');if(!t)return;const q=t.dataset;
+ if(t.id==='more'){openDlg(`<div class="in"><h3>Tất cả mục</h3><div class="tplb">${ROUTES.map(([k,n])=>`<button data-nav="${k}"><b>${n}</b></button>`).join('')}</div></div>`);return}
+ if(q.nav){closeDlg();location.hash=q.nav;return}
+ if(q.per){S.ui.per=+q.per;save(false);render();return}
+ if(q.go){const[r,d]=q.go.split(':');if(d){S.ui.rd=d;S.ui.rv='day'}location.hash=r;if(cur()===r)render();return}
+ if(q.hm){S.ui.hm[q.hm]=q.hm==='st'?+q.v:q.v;save(false);render();return}
+ if(q.wk!=null&&cur()==='heatmap'){S.ui.hm.wk=q.wk==='0'?ds(mon(T0)):ds(add(pd(S.ui.hm.wk),+q.wk));save(false);render();return}
+ if(q.hd){S.ui.rd=q.hd;save(false);render();return}
+ if(q.rv){S.ui.rv=q.rv;save(false);render();return}
+ if(q.rn!=null){const n=+q.rn,a=pd(S.ui.rd),rv=S.ui.rv;S.ui.rd=n===0?TODAY:ds(rv==='day'?add(a,n):rv==='week'?add(a,7*n):new Date(a.getFullYear(),a.getMonth()+n,1));save(false);render();return}
+ if(q.cd){S.ui.rd=q.cd;S.ui.rv='day';save(false);render();return}
+ if(t.matches('td.cl,.tl span')&&q.d&&q.s){shiftDlg(q.d,q.s);return}
+ if(t.id==='undo'&&S.undo.length){S.roster=JSON.parse(S.undo.pop());save();render();toast('Đã hoàn tác');return}
+ if(t.id==='copyw'){const m=mon(pd(S.ui.rd));pushUndo();for(let i=0;i<7;i++){const d=ds(add(m,i)),p=ds(add(m,i-7));S.roster[d]={...(S.roster[p]||{})}}S.pub[ds(m)]=false;save();render();toast('Đã sao chép roster tuần trước');return}
+ if(t.id==='auto'){autoFill();return}
+ if(t.id==='pub'){const k=ds(mon(pd(S.ui.rd)));S.pub[k]=!S.pub[k];save();render();toast(S.pub[k]?'Đã công bố roster, nhân viên nhận được thông báo':'Roster trở về bản nháp');return}
+ if(q.rq){const r=S.req.find(x=>x.id==q.rq);if(r){r.st=q.ok==='1'?'duyệt':'từ chối';if(q.ok==='1'&&r.type==='Xin nghỉ'){pushUndo();setR(r.d,r.sid,'')}save();render();toast(q.ok==='1'?'Đã duyệt'+(r.type==='Xin nghỉ'?', ca đã được gỡ khỏi roster':''):'Đã từ chối')}return}
+ if(q.ov){S.ui.fl.ov=q.ov;save(false);render();return}
+ if(t.id==='edt'){S.ui.fl.ed=!S.ui.fl.ed;S.ui.fl.sel=null;save(false);render();return}
+ if(q.fp){S.ui.fl.part=q.fp;save(false);render();return}
+ if(t.id==='addt'){const z=S.zones.find(x=>x.id===$('#nt_z').value);if(!z){toast('Tạo khu vực trước');return}const seats=Math.max(1,Math.min(40,+$('#nt_s').value||1)),shape=$('#nt_sh').value,cnt=Math.max(1,Math.min(20,+$('#nt_n').value||1));const pre=z.p||'T';let last;for(let k=0;k<cnt;k++){let n=1;while(S.tables.some(x=>x.id===pre+pad(n)))n++;last=pre+pad(n);const ex=S.tables.filter(x=>x.z===z.id).length;S.tables.push({id:last,z:z.id,seats,shape,x:z.x+70+(ex%5)*90,y:z.y+70+Math.floor(ex/5)%3*80,f:1})}S.ui.fl.sel=last;save();render();toast(`Đã thêm ${cnt} bàn vào ${z.n}, kéo để đặt vị trí`);return}
+ if(t.id==='dupt'){const tb=S.tables.find(x=>x.id===S.ui.fl.sel);if(!tb)return;const z=S.zones.find(x=>x.id===tb.z);const pre=z?.p||'T';let n=1;while(S.tables.some(x=>x.id===pre+pad(n)))n++;const c={...tb,id:pre+pad(n),x:tb.x+30,y:tb.y+30};S.tables.push(c);S.ui.fl.sel=c.id;save();render();toast('Đã nhân bản thành bàn '+c.id);return}
+ if(t.id==='savt'){const tb=S.tables.find(x=>x.id===S.ui.fl.sel);if(!tb)return;const nid=$('#et_id').value.trim().toUpperCase();if(nid&&nid!==tb.id&&S.tables.some(x=>x.id===nid)){toast('Mã bàn đã tồn tại');return}if(nid&&nid!==tb.id){for(const p of PK)if(S.assign[p][tb.id]){S.assign[p][nid]=S.assign[p][tb.id];delete S.assign[p][tb.id]}tb.id=nid;S.ui.fl.sel=nid}tb.seats=Math.max(1,Math.min(40,+$('#et_s').value||1));tb.shape=$('#et_sh').value;tb.z=$('#et_z').value;tb.f=+$('#et_f').value||1;save();render();toast('Đã lưu bàn');return}
+ if(t.id==='delt'){const id=S.ui.fl.sel;S.tables=S.tables.filter(x=>x.id!==id);for(const p of PK)delete S.assign[p][id];S.ui.fl.sel=null;save();render();toast('Đã xóa bàn '+id);return}
+ if(t.id==='savz'){S.zones.forEach((z,i)=>{z.n=$('#zn'+i).value.trim()||z.n;z.c=$('#zc'+i).value;z.p=($('#zp'+i).value.trim().toUpperCase()||z.p||'T').slice(0,3)});save();render();toast('Đã lưu khu vực');return}
+ if(t.id==='addz'){const n=$('#nz').value.trim();if(!n){toast('Nhập tên khu vực mới');$('#nz').focus();return}const used=S.zones.map(z=>z.p);const p_=[...'ABCDEFGHKLMNPQRSTUVXY'].find(c=>!used.includes(c))||'Z';const[,H]=vb();const id='Z'+Date.now().toString(36);S.zones.push({id,n,p:p_,c:PAL[S.zones.length%PAL.length],x:20,y:H,w:460,h:220});S.zoneW[id]=10;save();render();toast(`Đã thêm khu vực ${n}, kéo để đặt vị trí rồi thêm bàn`);return}
+ if(q.delz){const z=S.zones.find(x=>x.id===q.delz);const n=S.tables.filter(x=>x.z===z.id).length;openDlg(`<div class="in"><h3>Xóa khu vực ${esc(z.n)}?</h3><p>${n?`${n} bàn trong khu vực này cũng sẽ bị xóa.`:'Khu vực chưa có bàn nào.'}</p><div class="row"><span class="sp"></span><button class="btn" data-close>Hủy</button><button class="btn p" id="dzok">Xóa</button></div></div>`,()=>{$('#dzok').onclick=()=>{const ids=S.tables.filter(x=>x.z===z.id).map(x=>x.id);S.tables=S.tables.filter(x=>x.z!==z.id);for(const p of PK)ids.forEach(id=>delete S.assign[p][id]);S.zones=S.zones.filter(x=>x.id!==z.id);delete S.zoneW[z.id];S.ui.fl.sel=null;save();closeDlg();render();toast('Đã xóa khu vực '+z.n)}});return}
+ if(q.tp){S.ui.tg.part=q.tp;save(false);render();return}
+ if(q.ts!=null){S.ui.tg.sel=q.ts;save(false);render();return}
+ if(t.id==='norm'){const tot=Object.values(S.zoneW).reduce((a,b)=>a+b,0)||1;for(const k in S.zoneW)S.zoneW[k]=Math.round(S.zoneW[k]/tot*1000)/10;save();render();return}
+ if(q.rp){S.ui.re.p=q.rp;save(false);render();return}
+ if(q.goto){const[d,p]=q.goto.split('|');S.ui.re.d=d;S.ui.re.p=p;save(false);render();return}
+ if(t.id==='lockb'){const o=S.rev[S.ui.re.d]?.[S.ui.re.p];if(!o||!Object.values(o.t).some(x=>x.r)){toast('Chưa có doanh thu để chốt');return}o.lock=true;save();render();toast('Đã chốt ca');return}
+ if(t.id==='unlock'){S.rev[S.ui.re.d][S.ui.re.p].lock=false;save();render();toast('Đã mở lại ca, thao tác được ghi nhận');return}
+ if(q.pay){S.ui.pay=q.pay;save(false);render();return}
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='red'&&t.value){S.ui.re.d=t.value>TODAY?TODAY:t.value;save(false);render()}if(t.id==='hdp'){S.ui.hm.dp=t.value;save(false);render()}if(t.id==='addp'&&t.value)shiftDlg(S.ui.rd,t.value)});
+
+/* ========== khởi động ========== */
+function boot(data){let s=data&&data.S;if(!s){try{s=JSON.parse(localStorage.getItem('roster-fnb-v2')||'null')}catch(e){s=null}}
+ if(s&&s.ver===2&&(s.dirty||s.seed===TODAY)){S=s;[...S.staff,...S.zones,...S.tpl].forEach(x=>{if(x.c&&RECOL[x.c.toLowerCase()])x.c=RECOL[x.c.toLowerCase()]});S.staff.forEach(x=>{if(x.dept==='SUP')x.dept=/an ninh/i.test(x.level)?'SEC':/bảo trì/i.test(x.level)?'MT':'HK'});S.ui.rd=S.ui.rd||TODAY}else seed();
+ window.claude?.hot?.snapshot?.(()=>({S}));render()}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
