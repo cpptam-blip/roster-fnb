@@ -30,5 +30,14 @@ Dữ liệu mẫu được tạo tự động (outlet 27 nhân viên, 4 khu vự
 
 ## Giới hạn của bản MVP
 
-- Chưa có backend: dữ liệu chỉ nằm trên từng trình duyệt, chưa đồng bộ giữa các máy.
 - Chưa có PWA (cài như app, thông báo đẩy): cần thêm manifest và service worker khi triển khai lên server.
+
+## Đồng bộ dữ liệu qua Supabase
+Bản trên GitHub Pages lưu dữ liệu lên Supabase (dùng chung project với PMO 2027), nên mọi người trong outlet thấy cùng một roster.
+- Bấm nút góc dưới phải → nhập email → mở link trong thư để đăng nhập. Không đăng nhập thì app vẫn chạy, chỉ lưu trên máy.
+- Chỉ email có trong bảng `app_members` (app = `roster`) mới xem/sửa được. Thêm người trong Supabase SQL Editor:
+  ```sql
+  insert into public.app_members(app, email, role) values ('roster', 'ten@congty.vn', 'editor'); -- viewer | editor | admin
+  ```
+- Toàn bộ dữ liệu outlet là một bản ghi trong bảng `app_state` (app `roster`, scope `main`). Hai người sửa cùng lúc thì bản lưu sau thắng.
+- File liên quan: `config.js` (URL + anon key), `sb-sync.js` (đăng nhập + đồng bộ), `vendor/supabase-2.45.4.js`.

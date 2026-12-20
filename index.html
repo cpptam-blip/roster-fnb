@@ -158,6 +158,9 @@ dialog h3{margin:0 0 12px}
 <dialog id="dlg"><div id="dlgc"></div></dialog>
 <div id="tip"></div>
 <div id="toast"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase-2.45.4.js"></script>
+<script src="sb-sync.js"></script>
 <script>
 {
 /* ========== tiện ích ========== */
@@ -301,7 +304,7 @@ const delta=(a,b,inv)=>{if(!b)return'';const x=(a-b)/b,g=inv?x<=0:x>=0;return`<s
 
 /* ========== lưu trạng thái ========== */
 let svT;
-function save(dirty=true){cache={};if(dirty)S.dirty=true;clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('roster-fnb-v2',JSON.stringify(S))}catch(e){}},300)}
+function save(dirty=true){cache={};if(dirty){S.dirty=true;window.SBSYNC?.push()}clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('roster-fnb-v2',JSON.stringify(S))}catch(e){}},300)}
 function pushUndo(){S.undo.push(JSON.stringify(S.roster));if(S.undo.length>15)S.undo.shift()}
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)};
 
@@ -637,7 +640,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='red'&&t.value
 /* ========== khởi động ========== */
 function boot(data){let s=data&&data.S;if(!s){try{s=JSON.parse(localStorage.getItem('roster-fnb-v2')||'null')}catch(e){s=null}}
  if(s&&s.ver===2&&(s.dirty||s.seed===TODAY)){S=s;if(!S.parts)S.parts=P0();if(!S.ttypes){S.ttypes=TT0();S.tables.forEach(t=>{if(!t.ty)t.ty=SH2T[t.shape]||'T1'})}S.tables.forEach(t=>delete t.f);[...S.staff,...S.zones,...S.tpl].forEach(x=>{if(x.c&&RECOL[x.c.toLowerCase()])x.c=RECOL[x.c.toLowerCase()]});S.staff.forEach(x=>{if(x.dept==='SUP')x.dept=/an ninh/i.test(x.level)?'SEC':/bảo trì/i.test(x.level)?'MT':'HK'});S.ui.rd=S.ui.rd||TODAY}else seed();
- syncParts();window.claude?.hot?.snapshot?.(()=>({S}));render()}
+ syncParts();window.claude?.hot?.snapshot?.(()=>({S}));render();
+ if(!boot.sb){boot.sb=1;window.SBSYNC?.init({app:'roster',label:'Roster F&B',getData:()=>{const{ui,undo,...d}=S;return d},onRemote:d=>{const{_cid,...x}=d;S=Object.assign(x,{ui:S.ui,undo:S.undo||[],dirty:true});syncParts();save(false);render()}})}}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
