@@ -706,7 +706,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-cd]
  if(t.id==='auto'){autoFill();return}
  if(t.id==='fixw'){fixDlg();return}
  if(t.id==='bcut'){bulkCut(S.ui.rd);return}
- if(t.id==='pub'){const k=ds(mon(pd(S.ui.rd)));S.pub[k]=!S.pub[k];save();render();toast(S.pub[k]?'Đã công bố roster, nhân viên nhận được thông báo':'Roster trở về bản nháp');return}
+ if(t.id==='pub'){const k=ds(mon(pd(S.ui.rd)));S.pub[k]=!S.pub[k];save();render();toast(S.pub[k]?'Đã công bố roster tuần này (đánh dấu bản chính thức)':'Roster trở về bản nháp');return}
  if(q.rq){const r=S.req.find(x=>x.id==q.rq);if(r){r.st=q.ok==='1'?'duyệt':'từ chối';if(q.ok==='1'&&r.type==='Xin nghỉ'){pushUndo();setLv(r.d,r.sid,q.lvk||'OFF')}save();render();toast(q.ok==='1'?'Đã duyệt'+(r.type==='Xin nghỉ'?', đã ghi '+LV[q.lvk||'OFF'][1].toLowerCase():''):'Đã từ chối')}return}
  if(q.ov){S.ui.fl.ov=q.ov;save(false);render();return}
  if(t.id==='edt'){S.ui.fl.ed=!S.ui.fl.ed;S.ui.fl.sel=null;save(false);render();return}
