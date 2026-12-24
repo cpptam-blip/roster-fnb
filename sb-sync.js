@@ -1,47 +1,47 @@
 /* Đồng bộ trạng thái app với Supabase (bảng public.app_state).
    Dùng: SBSYNC.init({ app, perUser, getData, onRemote, label }) ; gọi SBSYNC.push() mỗi khi dữ liệu đổi.
-   Không đăng nhập thì app vẫn chạy như cũ, chỉ lưu trên máy. */
+   Bản web bắt buộc đăng nhập; quyền lấy từ app_members + app_roles. Chạy trong Claude thì chỉ lưu trên máy. */
 (function () {
   const C = window.PMO_CONFIG || window.APP_CONFIG || {};
   const cid = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  let sb = null, opt = null, scope = null, canWrite = false, timer = null, ready = false, email = "", lastAt = null, statusText = "";
+  let sb = null, opt = null, scope = null, canWrite = false, timer = null, ready = false, email = "", lastAt = null, statusText = "", ME = null, base = {};
+  const PERMS = { view: "Xem dữ liệu", plan: "Xếp roster, duyệt nghỉ", target: "Target và giao bàn", revenue: "Nhập doanh thu", payroll: "Giờ công và lương", staff: "Hồ sơ nhân sự", floor: "Sơ đồ chỗ ngồi", outlet: "Thiết lập outlet", request: "Gửi đơn nghỉ, đổi ca", users: "Người dùng và vai trò" };
+  // Phần dữ liệu nào cần quyền nào, giống hàm roster_keep trên máy chủ
+  const NEED = { roster: "plan outlet", leave: "plan", cut: "plan outlet", pub: "plan", req: "plan request", assign: "target floor", zoneW: "target floor outlet", up: "target outlet", rev: "revenue", att: "payroll", staff: "staff", tables: "floor outlet", zones: "floor", ttypes: "outlet", tpl: "outlet", parts: "outlet", levels: "outlet", outlet: "outlet" };
+  const can = p => !!ME && ME.perms.includes(p), locked = () => ME ? Object.keys(NEED).filter(k => !NEED[k].split(" ").some(can)) : [];
+  const toast = m => { let t = document.getElementById("sbt"); if (!t) { t = document.createElement("div"); t.id = "sbt"; } const open = [...document.querySelectorAll("dialog[open]")].pop(); (open || document.body).append(t); t.textContent = m; t.style.display = "block"; clearTimeout(t._t); t._t = setTimeout(() => t.style.display = "none", 3500); };
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function css() {
     const s = document.createElement("style");
     s.textContent = `#sbx{position:fixed;right:12px;bottom:12px;z-index:9999;font:14px/1.4 system-ui,sans-serif;color:#15171c}
-#sbx .chip{background:#fff;border:1px solid #d8dbe0;border-radius:22px;padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:pointer;display:flex;gap:8px;align-items:center;min-height:40px}
+#sbx .chip{background:#fff;border:1px solid #d8dbe0;border-radius:22px;padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:pointer;display:flex;flex-direction:row;gap:8px;align-items:center;min-height:40px}
+@media(max-width:900px){#sbx{bottom:calc(60px + env(safe-area-inset-bottom))}}
 #sbx .dot{width:9px;height:9px;border-radius:50%;background:#9aa0ab}#sbx .dot.ok{background:#1f9d55}#sbx .dot.wait{background:#e0a100}#sbx .dot.err{background:#d7263d}
 #sbx .pn{position:absolute;right:0;bottom:52px;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #d8dbe0;border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);display:none}
 #sbx .pn.open{display:block}#sbx input{width:100%;font-size:16px;padding:9px 10px;border:1px solid #c9cdd3;border-radius:8px;margin:8px 0;box-sizing:border-box}
 #sbx button{font:inherit;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #c9cdd3;background:#fff;cursor:pointer}#sbx button.p{background:#15171c;color:#fff;border-color:#15171c}
+#sbt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15171c;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px/1.4 system-ui,sans-serif;z-index:9999;display:none;max-width:92vw}
 #sbx .m{color:#5a606b;font-size:13px;margin:6px 0 0}`;
     document.head.appendChild(s);
   }
   function ui() {
     let el = document.getElementById("sbx");
-    if (!el) { css(); el = document.createElement("div"); el.id = "sbx"; document.body.appendChild(el); el.addEventListener("click", onClick); el.addEventListener("submit", onSubmit); }
+    if (!el) { css(); el = document.createElement("div"); el.id = "sbx"; document.body.appendChild(el); el.addEventListener("click", onClick); }
     const st = !sb ? "" : !email ? "off" : !scope ? "err" : canWrite ? (timer ? "wait" : "ok") : "ok";
     const label = !email ? "Đăng nhập để đồng bộ" : !scope ? "Chưa được cấp quyền" : timer ? "Đang lưu…" : (canWrite ? "Đã đồng bộ" : "Chỉ xem") + (lastAt ? " · " + lastAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "");
     const open = el.querySelector(".pn")?.classList.contains("open");
-    el.innerHTML = `<div class="pn${open ? " open" : ""}">${email
-      ? `<b>${esc(email)}</b><p class="m">${esc(statusText || (canWrite ? "Dữ liệu được lưu lên máy chủ và đồng bộ giữa các máy." : "Tài khoản chỉ có quyền xem."))}</p><div style="margin-top:12px"><button data-a="out">Đăng xuất</button></div>`
-      : `<b>Đăng nhập ${esc(opt.label || "")}</b><p class="m">Nhập email, hệ thống gửi link đăng nhập vào hộp thư.</p><form><input type="email" required placeholder="ten@email.com" autocomplete="email" aria-label="Email"><button class="p">Gửi link đăng nhập</button></form><p class="m" data-r></p>`}</div>
+    el.innerHTML = `<div class="pn${open ? " open" : ""}"><b>${esc(email)}</b>${ME ? `<p class="m">${esc(ME.roleName)}</p>` : ""}<p class="m">${esc(statusText || (canWrite ? "Dữ liệu được lưu lên máy chủ và đồng bộ giữa các máy." : "Tài khoản chỉ có quyền xem."))}</p><div style="margin-top:12px;display:flex;gap:8px"><button data-a="pw">Mật khẩu</button><button data-a="out">Đăng xuất</button></div></div>
       <div class="chip" data-a="tog" role="button" tabindex="0"><span class="dot ${st}"></span>${esc(label)}</div>`;
   }
   function onClick(e) {
     const a = e.target.closest("[data-a]")?.dataset.a;
     if (a === "tog") document.querySelector("#sbx .pn").classList.toggle("open");
-    if (a === "out") sb.auth.signOut().then(() => location.reload());
-  }
-  async function onSubmit(e) {
-    e.preventDefault();
-    const em = e.target.querySelector("input").value.trim(), r = document.querySelector("#sbx [data-r]");
-    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
-    r.textContent = error ? error.message : "Đã gửi link tới " + em + ". Mở email và bấm link để vào.";
+    if (a === "pw") ACCESS.password(sb, email, false, toast);
+    if (a === "out") (timer ? (clearTimeout(timer), write()) : Promise.resolve()).then(() => sb.auth.signOut({ scope: "local" })).then(() => location.reload());
   }
   async function pull(first) {
     const { data, error } = await sb.from("app_state").select("data").eq("app", opt.app).eq("scope", scope).maybeSingle();
-    if (error) { statusText = "Không đọc được dữ liệu: " + error.message; ui(); return; }
+    if (error) throw new Error("Không đọc được dữ liệu. Kiểm tra mạng rồi thử lại.");
     if (data && data.data) { opt.onRemote(data.data, !!first); lastAt = new Date(); }
     else if (canWrite) await write();
     ready = true; ui();
@@ -63,22 +63,29 @@
     if (window.claude || !window.supabase || !C.SUPABASE_URL || !C.SUPABASE_ANON_KEY) return;
     sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY);
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) { ui(); return; }
+    if (!session) { ACCESS.login(ACCESS.gate(), sb, "Đăng nhập " + (o.label || "")); return; }
+    const box = (h, p, b) => { const g = ACCESS.gate(`<div class="ax-in"><h1>${esc(h)}</h1>${p ? `<p>${esc(p)}</p>` : ""}${b ? `<button class="ax-b p">${esc(b)}</button>` : ""}</div>`); return g.querySelector("button"); };
+    box("Đang tải dữ liệu…");
     email = session.user.email || "";
-    if (o.perUser) { scope = session.user.id; canWrite = true; }
-    else {
-      const { data: m } = await sb.from("app_members").select("role").eq("app", o.app).eq("email", email).maybeSingle();
-      if (m) { scope = "main"; canWrite = m.role !== "viewer"; }
-      else statusText = "Email này chưa được thêm vào danh sách thành viên. Nhờ quản trị thêm vào bảng app_members.";
-    }
-    ui();
-    if (!scope) return;
-    await pull(true);
+    try {
+      if (o.perUser) { scope = session.user.id; canWrite = true; }
+      else {
+        ME = await ACCESS.me(sb, o.app, "app_members", email);
+        if (!ME || !can("view")) { box("Chưa được cấp quyền", email + " chưa có trong danh sách người dùng. Liên hệ quản trị để được thêm.", "Đăng nhập email khác").onclick = () => sb.auth.signOut({ scope: "local" }).then(() => location.reload()); return; }
+        scope = "main"; canWrite = ME.perms.some(p => p !== "view" && p !== "users");
+      }
+      await pull(true);
+    } catch (e) { scope = null; box("Không tải được dữ liệu", e.message, "Thử lại").onclick = () => location.reload(); return; }
+    document.querySelector(".ax-gate")?.remove(); ui(); ACCESS.askFirst(sb, session, toast);
     sb.channel("app_state_" + o.app).on("postgres_changes", { event: "*", schema: "public", table: "app_state", filter: "app=eq." + o.app }, p => {
       const r = p.new; if (!r || r.scope !== scope || !r.data || r.data._cid === cid) return;
       opt.onRemote(r.data, false); lastAt = new Date(); ui();
     }).subscribe();
     addEventListener("beforeunload", () => { if (timer) write(); });
   }
-  window.SBSYNC = { init, push, get on() { return !!scope; } };
+  // Ghi nhớ phần chỉ được xem; nếu bị sửa trên máy thì trả lại như cũ
+  function setBase(S) { base = {}; for (const k of locked()) base[k] = JSON.stringify(S[k]); }
+  function guard(S) { let n = 0; if (scope && ready) for (const k in base) if (JSON.stringify(S[k]) !== base[k]) { S[k] = base[k] === undefined ? undefined : JSON.parse(base[k]); n++; } return n > 0; }
+  const settings = (el, tab) => ACCESS.settings(el, tab, { sb, app: opt.app, table: "app_members", me: email, role: ME.role, perms: PERMS, toast });
+  window.SBSYNC = { init, push, can, setBase, guard, settings, get full() { return !scope || !locked().length; }, get on() { return !!scope; } };
 })();

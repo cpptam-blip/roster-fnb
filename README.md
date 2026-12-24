@@ -34,10 +34,8 @@ Dữ liệu mẫu được tạo tự động (outlet 27 nhân viên, 4 khu vự
 
 ## Đồng bộ dữ liệu qua Supabase
 Bản trên GitHub Pages lưu dữ liệu lên Supabase (dùng chung project với PMO 2027), nên mọi người trong outlet thấy cùng một roster.
-- Bấm nút góc dưới phải → nhập email → mở link trong thư để đăng nhập. Không đăng nhập thì app vẫn chạy, chỉ lưu trên máy.
-- Chỉ email có trong bảng `app_members` (app = `roster`) mới xem/sửa được. Thêm người trong Supabase SQL Editor:
-  ```sql
-  insert into public.app_members(app, email, role) values ('roster', 'ten@congty.vn', 'editor'); -- viewer | editor | admin
-  ```
+- Bắt buộc đăng nhập bằng mật khẩu, hoặc link qua email cho lần đầu. Nút góc dưới phải để đổi mật khẩu, đăng xuất.
+- Thêm người và phân quyền ngay trong app: **Người dùng và vai trò**. Phần dữ liệu nào vai trò không có quyền sửa thì máy chủ giữ nguyên giá trị cũ. Quyền "Xem dữ liệu" xem được toàn bộ, gồm cả lương.
+- Bảng, quyền ở database nằm trong repo `pmo-2027-minisite` (`supabase/migrations/`). `access.js` dùng chung với repo đó.
 - Toàn bộ dữ liệu outlet là một bản ghi trong bảng `app_state` (app `roster`, scope `main`). Hai người sửa cùng lúc thì bản lưu sau thắng.
 - File liên quan: `config.js` (URL + anon key), `sb-sync.js` (đăng nhập + đồng bộ), `vendor/supabase-2.45.4.js`.

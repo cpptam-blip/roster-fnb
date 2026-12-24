@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#0c1110);--card:light-dark(#fff,#141a19);--ink:light-dark(#1b211f,#ece9e1);--mut:light-dark(#6b6f68,#a3a69d);--line:light-dark(#e7e2d6,#273230);--soft:light-dark(#f2eee5,#1b2422);--pri:light-dark(#145a4a,#7fc8b2);--prid:#123f35;--pri2:light-dark(#e8f0ec,#17302a);--acc:#b8925a;--ok:light-dark(#15803d,#4ade80);--warn:light-dark(#b45309,#fbbf24);--bad:light-dark(#dc2626,#f87171);--info:#2563eb;--side:light-dark(#0e2f28,#081915)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--ax:var(--prid)}:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
@@ -164,6 +164,7 @@ dialog h3{margin:0 0 12px}
 <div id="toast"></div>
 <script src="config.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
+<script src="access.js"></script>
 <script src="sb-sync.js"></script>
 <script>
 {
@@ -320,15 +321,17 @@ const delta=(a,b,inv)=>{if(!b)return'';const x=(a-b)/b,g=inv?x<=0:x>=0;return`<s
 
 /* ========== lưu trạng thái ========== */
 let svT;
-function save(dirty=true){cache={};if(dirty){S.dirty=true;window.SBSYNC?.push()}clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('roster-fnb-v2',JSON.stringify(S))}catch(e){}},300)}
+const DENY='Bạn chỉ được xem phần này';let denyAt=0;
+function save(dirty=true){cache={};if(dirty&&window.SBSYNC?.guard(S)){toast(DENY);denyAt=Date.now();setTimeout(render,0)}if(dirty){S.dirty=true;window.SBSYNC?.push()}clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('roster-fnb-v2',JSON.stringify(S))}catch(e){}},300)}
 function pushUndo(){S.undo.push(JSON.stringify({r:S.roster,c:S.cut||{},l:S.leave||{}}));if(S.undo.length>15)S.undo.shift()}
-const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)};
+const toast=m=>{if(Date.now()-denyAt<400)return;const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)};
 
 /* ========== điều hướng ========== */
-const ROUTES=[['dashboard','Tổng quan'],['roster','Roster'],['heatmap','Heatmap nhân sự'],['floor','Sơ đồ chỗ ngồi'],['target','Target & phân công'],['revenue','Nhập doanh thu'],['payroll','Giờ công & lương'],['staff','Nhân sự'],['outlet','Thiết lập outlet'],['me','Góc nhân viên']];
-function nav(){const r=cur();$('#nav').innerHTML=ROUTES.map(([k,n],i)=>(i===5?'<small>Dữ liệu</small>':i===7?'<small>Thiết lập</small>':'')+`<a href="#${k}" class="${k===r?'on':''}">${n}</a>`).join('');
+const ROUTES=[['dashboard','Tổng quan'],['roster','Roster'],['heatmap','Heatmap nhân sự'],['floor','Sơ đồ chỗ ngồi'],['target','Target & phân công'],['revenue','Nhập doanh thu'],['payroll','Giờ công & lương'],['staff','Nhân sự'],['outlet','Thiết lập outlet'],['me','Góc nhân viên'],['access','Người dùng và vai trò']];
+const routes=()=>ROUTES.filter(r=>r[0]!=='access'||window.SBSYNC?.can('users'));
+function nav(){const r=cur();$('#nav').innerHTML=routes().map(([k,n],i)=>(i===5?'<small>Dữ liệu</small>':i===7?'<small>Thiết lập</small>':'')+`<a href="#${k}" class="${k===r?'on':''}">${n}</a>`).join('');
  const bn=[['dashboard','Tổng quan'],['roster','Roster'],['heatmap','Heatmap'],['revenue','Doanh thu']];$('#bn').innerHTML=bn.map(([k,n])=>`<a href="#${k}" class="${k===r?'on':''}">${n}</a>`).join('')+`<button id="more" class="${bn.some(b=>b[0]===r)?'':'on'}">Thêm</button>`}
-const cur=()=>{const h=location.hash.slice(1);return ROUTES.some(r=>r[0]===h)?h:'dashboard'};
+const cur=()=>{const h=location.hash.slice(1);return routes().some(r=>r[0]===h)?h:'dashboard'};
 const V={};
 function render(){const r=cur();nav();$('#ttl').textContent=ROUTES.find(x=>x[0]===r)[1];$('#olt').textContent=S.outlet.name+' · '+DOWL[T0.getDay()]+', '+vnf(T0);$('#tact').innerHTML=['dashboard','target','floor'].includes(r)?`<div class="seg" id="per"><button data-per="7" class="${S.ui.per==7?'on':''}">7 ngày qua</button><button data-per="30" class="${S.ui.per==30?'on':''}">30 ngày qua</button></div>`:'';$('#tip').style.display='none';
  try{$('#view').innerHTML=V[r]();(V[r+'After']||(()=>{}))()}catch(e){$('#view').innerHTML=`<div class="card">Có lỗi khi hiển thị trang này: ${esc(e.message)}</div>`;console.error(e)}}
@@ -685,12 +688,18 @@ V.me=()=>{const s=sb(S.ui.me)||S.staff[0],m=mon(T0);const k=ros(TODAY,s.id),t=sf
  ${S.req.filter(r=>r.sid===s.id).map(r=>`<p class="sm">${esc(r.type)} ${vn(pd(r.d))}: <span class="st ${r.st==='duyệt'?'ok':r.st==='từ chối'?'bad':'wn'}">${r.st==='chờ'?'Chờ duyệt':r.st==='duyệt'?'Đã duyệt':'Từ chối'}</span></p>`).join('')}</div>`};
 V.meAfter=()=>{$('#mesel').onchange=e=>{S.ui.me=e.target.value;save(false);render()};const rq=type=>{const s=sb(S.ui.me);const opts=Array.from({length:14},(_,i)=>ds(add(T0,i+1))).filter(d=>type==='Xin nghỉ'||ros(d,s.id));openDlg(`<form id="rqf" class="in"><h3>${type}</h3><label class="f">Ngày<select id="rq_d">${opts.map(d=>`<option value="${d}">${DOWL[pd(d).getDay()]} ${vnf(pd(d))}${ros(d,s.id)?' · ca '+ros(d,s.id):''}</option>`).join('')}</select></label><label class="f" style="margin-top:10px">Lý do<input id="rq_w" required placeholder="VD: việc gia đình"></label><div class="row" style="margin-top:12px"><span class="sp"></span><button type="button" class="btn" data-close>Hủy</button><button class="btn p">Gửi yêu cầu</button></div></form>`);$('#rqf').onsubmit=e=>{e.preventDefault();S.req.push({id:Date.now(),sid:s.id,d:$('#rq_d').value,type,why:$('#rq_w').value.trim(),st:'chờ'});save();closeDlg();render();toast('Đã gửi yêu cầu cho quản lý')}};$('#rqn').onclick=()=>rq('Xin nghỉ');$('#rqs').onclick=()=>rq('Xin đổi ca')};
 
+/* ========== NGƯỜI DÙNG VÀ VAI TRÒ ========== */
+let axTab='users';
+V.access=()=>`<div class="seg" style="margin-bottom:14px">${[['users','Người dùng'],['roles','Vai trò']].map(([k,n])=>`<button data-ax="${k}" class="${k===axTab?'on':''}">${n}</button>`).join('')}</div><div id="axs"></div>`;
+V.accessAfter=()=>{SBSYNC.settings($('#axs'),axTab);$$('[data-ax]').forEach(b=>b.onclick=()=>{axTab=b.dataset.ax;render()})};
+document.addEventListener('click',e=>{if(e.target.closest('#reset,#imd')&&window.SBSYNC&&!SBSYNC.full){e.stopPropagation();e.preventDefault();toast(DENY)}},true);
+
 /* ========== dialog & sự kiện chung ========== */
 function openDlg(h,after){$('#dlgc').innerHTML=h;const d=$('#dlg');if(!d.open)d.showModal();after&&after()}
 function closeDlg(){const d=$('#dlg');if(d.open)d.close()}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg'||e.target.closest('[data-close]'))closeDlg()});
 document.addEventListener('click',e=>{const t=e.target.closest('button,[data-cd],td.cl,.tl span,.chip.lv[data-s]');if(!t)return;const q=t.dataset;
- if(t.id==='more'){openDlg(`<div class="in"><h3>Tất cả mục</h3><div class="tplb">${ROUTES.map(([k,n])=>`<button data-nav="${k}"><b>${n}</b></button>`).join('')}</div></div>`);return}
+ if(t.id==='more'){openDlg(`<div class="in"><h3>Tất cả mục</h3><div class="tplb">${routes().map(([k,n])=>`<button data-nav="${k}"><b>${n}</b></button>`).join('')}</div></div>`);return}
  if(q.nav){closeDlg();location.hash=q.nav;return}
  if(q.per){S.ui.per=+q.per;save(false);render();return}
  if(q.go){const[r,d]=q.go.split(':');if(d){S.ui.rd=d;S.ui.rv='day'}location.hash=r;if(cur()===r)render();return}
@@ -736,7 +745,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='red'&&t.value
 function boot(data){let s=data&&data.S;if(!s){try{s=JSON.parse(localStorage.getItem('roster-fnb-v2')||'null')}catch(e){s=null}}
  if(s&&s.ver===2&&(s.dirty||s.seed===TODAY)){S=s;if(!S.parts)S.parts=P0();if(!S.ttypes){S.ttypes=TT0();S.tables.forEach(t=>{if(!t.ty)t.ty=SH2T[t.shape]||'T1'})}S.tables.forEach(t=>delete t.f);[...S.staff,...S.zones,...S.tpl].forEach(x=>{if(x.c&&RECOL[x.c.toLowerCase()])x.c=RECOL[x.c.toLowerCase()]});S.staff.forEach(x=>{if(x.dept==='SUP')x.dept=/an ninh/i.test(x.level)?'SEC':/bảo trì/i.test(x.level)?'MT':'HK'});S.ui.rd=S.ui.rd||TODAY}else seed();
  syncParts();window.claude?.hot?.snapshot?.(()=>({S}));render();
- if(!boot.sb){boot.sb=1;window.SBSYNC?.init({app:'roster',label:'Roster F&B',getData:()=>{const{ui,undo,...d}=S;return d},onRemote:d=>{const{_cid,...x}=d;S=Object.assign(x,{ui:S.ui,undo:S.undo||[],dirty:true});syncParts();save(false);render()}})}}
+ if(!boot.sb){boot.sb=1;window.SBSYNC?.init({app:'roster',label:'Roster F&B',getData:()=>{const{ui,undo,...d}=S;return d},onRemote:d=>{const{_cid,...x}=d;S=Object.assign(x,{ui:S.ui,undo:S.undo||[],dirty:true});syncParts();window.SBSYNC.setBase(S);save(false);if(!(cur()==='access'&&$('#axs')))render()}})}}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
