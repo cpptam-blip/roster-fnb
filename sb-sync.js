@@ -13,29 +13,30 @@
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function css() {
     const s = document.createElement("style");
-    s.textContent = `#sbx{position:fixed;right:12px;bottom:12px;z-index:9999;font:14px/1.4 system-ui,sans-serif;color:#15171c}
-#sbx .chip{background:#fff;border:1px solid #d8dbe0;border-radius:22px;padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,.15);cursor:pointer;display:flex;flex-direction:row;gap:8px;align-items:center;min-height:40px}
-@media(max-width:900px){#sbx{bottom:calc(60px + env(safe-area-inset-bottom))}}
-#sbx .dot{width:9px;height:9px;border-radius:50%;background:#9aa0ab}#sbx .dot.ok{background:#1f9d55}#sbx .dot.wait{background:#e0a100}#sbx .dot.err{background:#d7263d}
-#sbx .pn{position:absolute;right:0;bottom:52px;width:min(340px,calc(100vw - 24px));background:#fff;border:1px solid #d8dbe0;border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.2);display:none}
-#sbx .pn.open{display:block}#sbx input{width:100%;font-size:16px;padding:9px 10px;border:1px solid #c9cdd3;border-radius:8px;margin:8px 0;box-sizing:border-box}
-#sbx button{font:inherit;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid #c9cdd3;background:#fff;cursor:pointer}#sbx button.p{background:#15171c;color:#fff;border-color:#15171c}
-#sbt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#15171c;color:#fff;padding:10px 16px;border-radius:10px;font:600 14px/1.4 system-ui,sans-serif;z-index:9999;display:none;max-width:92vw}
-#sbx .m{color:#5a606b;font-size:13px;margin:6px 0 0}`;
+    s.textContent = `#sbx{position:relative}#sbx:not(#sbhost #sbx){position:fixed;right:12px;bottom:12px;z-index:9999}
+#sbx .chip{background:none;border:0;border-radius:9px;padding:0 10px;cursor:pointer;display:flex;flex-direction:row;gap:8px;align-items:center;min-height:42px;font:inherit;font-size:14px;color:var(--mut)}#sbx .chip:hover{background:var(--soft)}
+#sbx .dot{width:9px;height:9px;border-radius:50%;margin:0;background:var(--mut)}#sbx .dot.ok{background:var(--ok)}#sbx .dot.wait{background:var(--warn)}#sbx .dot.err{background:var(--bad)}
+#sbx .pn{position:absolute;right:0;top:48px;z-index:30;width:min(320px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 14px 34px rgb(5 20 12/.2);display:none;overflow-wrap:anywhere}#sbx:not(#sbhost #sbx) .pn{top:auto;bottom:48px}
+#sbx .pn.open{display:block}
+#sbt{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:550;z-index:9999;display:none;max-width:92vw}
+#sbx .m{color:var(--mut);font-size:14px;margin:4px 0 0}
+@media(max-width:600px){#sbx .chip{padding:0 4px}#sbx .chip time{display:none}}`;
     document.head.appendChild(s);
   }
   function ui() {
     let el = document.getElementById("sbx");
-    if (!el) { css(); el = document.createElement("div"); el.id = "sbx"; document.body.appendChild(el); el.addEventListener("click", onClick); }
+    if (!el) { css(); el = document.createElement("div"); el.id = "sbx"; (document.getElementById("sbhost") || document.body).appendChild(el); el.addEventListener("click", onClick);
+      document.addEventListener("click", e => { if (!e.target.closest("#sbx")) el.querySelector(".pn").classList.remove("open"); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") el.querySelector(".pn").classList.remove("open"); }); }
     const st = !sb ? "" : !email ? "off" : !scope ? "err" : canWrite ? (timer ? "wait" : "ok") : "ok";
-    const label = !email ? "Đăng nhập để đồng bộ" : !scope ? "Chưa được cấp quyền" : timer ? "Đang lưu…" : (canWrite ? "Đã đồng bộ" : "Chỉ xem") + (lastAt ? " · " + lastAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "");
+    const label = !email ? "Đăng nhập để đồng bộ" : !scope ? "Chưa được cấp quyền" : timer ? "Đang lưu…" : (canWrite ? "Đã đồng bộ" : "Chỉ xem");
     const open = el.querySelector(".pn")?.classList.contains("open");
-    el.innerHTML = `<div class="pn${open ? " open" : ""}"><b>${esc(email)}</b>${ME ? `<p class="m">${esc(ME.roleName)}</p>` : ""}<p class="m">${esc(statusText || (canWrite ? "Dữ liệu được lưu lên máy chủ và đồng bộ giữa các máy." : "Tài khoản chỉ có quyền xem."))}</p><div style="margin-top:12px;display:flex;gap:8px"><button data-a="pw">Mật khẩu</button><button data-a="out">Đăng xuất</button></div></div>
-      <div class="chip" data-a="tog" role="button" tabindex="0"><span class="dot ${st}"></span>${esc(label)}</div>`;
+    el.innerHTML = `<div class="pn${open ? " open" : ""}"><b>${esc(email)}</b>${ME ? `<p class="m">${esc(ME.roleName)}</p>` : ""}<p class="m">${esc(statusText || (canWrite ? "Dữ liệu được lưu lên máy chủ và đồng bộ giữa các máy." : "Tài khoản chỉ có quyền xem."))}</p><div style="margin-top:12px;display:flex;gap:8px"><button class="btn s" data-a="pw">Đổi mật khẩu</button><button class="btn s" data-a="out">Đăng xuất</button></div></div>
+      <button class="chip" data-a="tog" aria-expanded="${!!open}"><span class="dot ${st}"></span>${esc(label)}${email && scope && !timer && lastAt ? `<time>${lastAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</time>` : ""}</button>`;
   }
   function onClick(e) {
     const a = e.target.closest("[data-a]")?.dataset.a;
-    if (a === "tog") document.querySelector("#sbx .pn").classList.toggle("open");
+    if (a === "tog") { const o = document.querySelector("#sbx .pn").classList.toggle("open"); document.querySelector("#sbx .chip").setAttribute("aria-expanded", o); }
     if (a === "pw") ACCESS.password(sb, email, false, toast);
     if (a === "out") (timer ? (clearTimeout(timer), write()) : Promise.resolve()).then(() => sb.auth.signOut({ scope: "local" })).then(() => location.reload());
   }
