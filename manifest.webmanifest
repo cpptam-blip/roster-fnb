@@ -2,7 +2,7 @@
   "name": "Roster F&B",
   "short_name": "Roster",
   "lang": "vi",
-  "id": "./",
+  "id": "/roster-fnb/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
