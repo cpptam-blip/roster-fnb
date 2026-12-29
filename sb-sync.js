@@ -4,7 +4,7 @@
 (function () {
   const C = window.PMO_CONFIG || window.APP_CONFIG || {};
   const cid = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  let sb = null, opt = null, scope = null, canWrite = false, timer = null, ready = false, email = "", lastAt = null, statusText = "", ME = null, base = {};
+  let sb = null, opt = null, scope = null, canWrite = false, timer = null, ready = false, email = "", lastAt = null, statusText = "", ME = null, base = {}, at = 0, writing = 0;
   const PERMS = { view: "Xem dữ liệu", plan: "Xếp roster, duyệt nghỉ", target: "Target và giao bàn", revenue: "Nhập doanh thu", payroll: "Giờ công và lương", staff: "Hồ sơ nhân sự", floor: "Sơ đồ chỗ ngồi", outlet: "Thiết lập outlet", request: "Gửi đơn nghỉ, đổi ca", users: "Người dùng và vai trò" };
   // Phần dữ liệu nào cần quyền nào, giống hàm roster_keep trên máy chủ
   const NEED = { roster: "plan outlet", leave: "plan", cut: "plan outlet", pub: "plan", req: "plan request", assign: "target floor", zoneW: "target floor outlet", up: "target outlet", rev: "revenue", att: "payroll", staff: "staff", tables: "floor outlet", zones: "floor", ttypes: "outlet", tpl: "outlet", parts: "outlet", levels: "outlet", outlet: "outlet" };
@@ -41,9 +41,9 @@
     if (a === "out") (timer ? (clearTimeout(timer), write()) : Promise.resolve()).then(() => sb.auth.signOut({ scope: "local" })).then(() => location.reload());
   }
   async function pull(first) {
-    const { data, error } = await sb.from("app_state").select("data").eq("app", opt.app).eq("scope", scope).maybeSingle();
+    const { data, error } = await sb.from("app_state").select("data,updated_at").eq("app", opt.app).eq("scope", scope).maybeSingle();
     if (error) throw new Error("Không đọc được dữ liệu. Kiểm tra mạng rồi thử lại.");
-    if (data && data.data) { opt.onRemote(data.data, !!first); lastAt = new Date(); }
+    if (data && data.data) { at = +new Date(data.updated_at); opt.onRemote(data.data, !!first); lastAt = new Date(); }
     else if (canWrite) await write();
     ready = true; ui();
   }
@@ -51,9 +51,19 @@
     timer = null;
     if (!canWrite) return;
     const d = Object.assign({}, opt.getData(), { _cid: cid });
-    const { error } = await sb.from("app_state").upsert({ app: opt.app, scope, data: d, updated_at: new Date().toISOString() });
+    const now = new Date(), old = at; at = +now; writing++;
+    const { error } = await sb.from("app_state").upsert({ app: opt.app, scope, data: d, updated_at: now.toISOString() });
+    writing--; if (error && at === +now) at = old;
     if (error) statusText = "Không lưu được: " + error.message; else { statusText = ""; lastAt = new Date(); }
     ui();
+  }
+  // Tải lại nếu máy chủ có bản khác bản đang giữ trên máy này
+  async function refresh() {
+    if (!ready || writing) return;
+    try {
+      const { data } = await sb.from("app_state").select("updated_at").eq("app", opt.app).eq("scope", scope).maybeSingle();
+      if (data && !writing && +new Date(data.updated_at) !== at) await pull(false);
+    } catch (e) { console.error(e); }
   }
   function push() {
     if (!ready || !canWrite) return;
@@ -79,9 +89,12 @@
     } catch (e) { scope = null; box("Không tải được dữ liệu", e.message, "Thử lại").onclick = () => location.reload(); return; }
     document.querySelector(".ax-gate")?.remove(); ui(); ACCESS.askFirst(sb, session, toast);
     sb.channel("app_state_" + o.app).on("postgres_changes", { event: "*", schema: "public", table: "app_state", filter: "app=eq." + o.app }, p => {
-      const r = p.new; if (!r || r.scope !== scope || !r.data || r.data._cid === cid) return;
-      opt.onRemote(r.data, false); lastAt = new Date(); ui();
+      const r = p.new; if (!r || r.scope !== scope) return;
+      if (!r.data) return refresh();   // bản ghi quá 1 MB: Supabase chỉ báo có thay đổi, không gửi nội dung
+      if (r.data._cid === cid) return;
+      at = +new Date(r.updated_at); opt.onRemote(r.data, false); lastAt = new Date(); ui();
     }).subscribe();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });   // mở lại máy hoặc tab: lấy bản mới trước khi sửa
     addEventListener("beforeunload", () => { if (timer) write(); });
   }
   // Ghi nhớ phần chỉ được xem; nếu bị sửa trên máy thì trả lại như cũ
